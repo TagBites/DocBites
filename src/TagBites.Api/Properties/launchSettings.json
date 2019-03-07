@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TagBites.Api": {
+      "commandName": "Project",
+      "commandLineArgs": "-i \"D:\\Projects\\TagBites\\TagBites.Net\\bin\\Release\\netstandard2.0\\TagBites.Net.dll\""
+    }
+  }
+}
