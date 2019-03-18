@@ -91,7 +91,8 @@ namespace TagBites.Api.Cli
                 // Create Index
                 {
                     var indexDocument = new MarkdownDocument();
-                    var indexFileName = "_index.md";
+                    var list = indexDocument.AddList();
+                    list.AddElement(MarkdownSyntax.Link("Summary", ApiRootUrl));
 
                     var namespaces = assemblies.SelectMany(x => x.Model.Types).GroupBy(x => x.Namespace).OrderBy(x => x.Key);
                     foreach (var ns in namespaces)
@@ -101,14 +102,45 @@ namespace TagBites.Api.Cli
                             .ThenBy(x => x.Name);
 
                         indexDocument.AddHeader(6, ns.Key);
-                        var list = indexDocument.AddList();
+                        list = indexDocument.AddList();
 
                         foreach (var type in types)
-                            list.AddElement(MarkdownSyntax.Link(type.GetFriendlyName(), linkProvider.Resolve(null, type.GetDocsSignature(), false)));
+                        {
+                            var name = type.GetFriendlyName();
+                            name = ToWbrWrapName(name);
+                            var link = linkProvider.Resolve(null, type.GetDocsSignature(), false);
+
+                            list.AddElement(MarkdownSyntax.Link(name, link));
+                        }
                     }
 
                     using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(indexDocument.ToString())))
-                        container.WriteFileAsync(indexFileName, ms).Wait();
+                        container.WriteFileAsync("_index.md", ms).Wait();
+                }
+
+                // Create Summary
+                {
+                    var summaryDocument = new MarkdownDocument();
+
+                    summaryDocument.AddHeader(1, "API");
+                    summaryDocument.AddHeader(2, "Important Classes");
+
+                    var list = summaryDocument.AddList();
+
+                    var types = assemblies.SelectMany(x => x.Model.Types)
+                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception"))
+                        .OrderBy(x => x.Name);
+                    foreach (var type in types)
+                    {
+                        var name = type.GetFriendlyName();
+                        name = ToWbrWrapName(name);
+                        var link = linkProvider.Resolve(null, type.GetDocsSignature(), false);
+
+                        list.AddElement(MarkdownSyntax.Link(name, link));
+                    }
+
+                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(summaryDocument.ToString())))
+                        container.WriteFileAsync("_summary.md", ms).Wait();
                 }
 
                 // Types
@@ -124,6 +156,21 @@ namespace TagBites.Api.Cli
                             container.WriteFileAsync(fileName, ms).Wait();
                     }
             }
+        }
+
+        private string ToWbrWrapName(string name)
+        {
+            var sb = new StringBuilder(name.Length * 2);
+
+            for (var i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]) && !char.IsUpper(name[i - 1]))
+                    sb.Append("<wbr>");
+
+                sb.Append(name[i]);
+            }
+
+            return sb.ToString();
         }
     }
 }

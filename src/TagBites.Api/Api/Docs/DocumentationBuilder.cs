@@ -22,12 +22,12 @@ namespace TagBites.Api.Docs
                 document.AddParagraph(type.Summary);
             document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
 
-            WriteMembers(document, "Events", type.Events);
-            WriteMembers(document, "Fields", type.Fields);
-            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
-            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
             WriteMembers(document, "Constructors", type.GetConstructors().ToList());
+            WriteMembers(document, "Fields", type.Fields);
+            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
+            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
             WriteMembers(document, "Methods", type.GetNamedMethods().ToList());
+            WriteMembers(document, "Events", type.Events);
         }
         private void WriteMembers<T>(MarkdownDocument document, string name, IList<T> members) where T : MemberModel
         {
