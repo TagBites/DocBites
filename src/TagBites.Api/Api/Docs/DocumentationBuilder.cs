@@ -13,61 +13,84 @@ namespace TagBites.Api.Docs
         public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
 
 
-        public void CreateAssemblyDocs(MarkdownDocument document, AssemblyModel assembly)
+        public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
         {
-            foreach (var type in assembly.Types)
-            {
-                document.AddHeader(1, type.GetFriendlyName(Language));
-                document.AddParagraph($"Namespace: {Bold(type.GetFriendlyNamespace(true, Language))}  \nAssembly: {Bold(type.Assembly.Name)} ");
+            document.AddHeader(1, type.GetFriendlyName(Language));
+            document.AddParagraph($"Namespace: {Bold(type.GetFriendlyNamespace(true, Language))}  \nAssembly: {Bold(type.Assembly.Name)} ");
 
-                if (!string.IsNullOrEmpty(type.Summary))
-                    document.AddParagraph(type.Summary);
-                document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
+            if (!string.IsNullOrEmpty(type.Summary))
+                document.AddParagraph(type.Summary);
+            document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
 
-                WriteMembers(document, "Events", type, type.Events);
-                WriteMembers(document, "Fields", type, type.Fields);
-                WriteMembers(document, "Indexers", type, type.GetIndexers().ToList());
-                WriteMembers(document, "Properties", type, type.GetNamedProperties().ToList());
-                WriteMembers(document, "Constructors", type, type.GetConstructors().ToList());
-                WriteMembers(document, "Methods", type, type.GetNamedMethods().ToList());
-            }
-
-            var text = document.ToString();
-            File.WriteAllText(@"C:\Users\User\Desktop\docs.md", text);
+            WriteMembers(document, "Events", type.Events);
+            WriteMembers(document, "Fields", type.Fields);
+            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
+            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
+            WriteMembers(document, "Constructors", type.GetConstructors().ToList());
+            WriteMembers(document, "Methods", type.GetNamedMethods().ToList());
         }
-
-        private void WriteMembers<T>(MarkdownDocument document, string name, TypeModel type, IList<T> members) where T : MemberModel
+        private void WriteMembers<T>(MarkdownDocument document, string name, IList<T> members) where T : MemberModel
         {
             if (members.Count == 0)
                 return;
 
             document.WithHeader(2, name);
 
-            var table = document.AddTable();
+            //var table = document.AddTable();
 
             foreach (var member in members)
             {
-                // Marks
-                var marks = " ";
-                if (((member as MethodModel)?.IsStatic ?? (member as PropertyModel)?.IsStatic ?? (member as EventModel)?.IsStatic) == true)
-                    marks += Bold("s") + " ";
-                var access = member.Access;
-                if (access == MemberAccess.Protected || access == MemberAccess.ProtectedInternal)
-                    marks += Bold("p") + " ";
-                if (((member as MethodModel)?.CanOverride ?? (member as PropertyModel)?.CanOverride ?? (member as EventModel)?.CanOverride) == true)
-                    marks += Bold("v") + " ";
+                document.WithHeader(3, member.GetFriendlyName(), DocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
 
-                // Return type
-                var returnType = member is MethodModel m && m.IsConstructor
-                    ? null
-                    : EscapeHtml(member.GetResultFriendlyName(FriendlyNameOptions.Normal, Language));
-                var memberName = EscapeHtml(member.GetFriendlySignature(MemberFriendlySignatureOptions.Name, Language));
+                if (!string.IsNullOrEmpty(member.Summary))
+                    document.AddParagraph(member.Summary);
 
-                // Row
-                if (returnType != null)
-                    table.WithRow(marks, returnType, memberName, member.Summary);
-                else
-                    table.WithRow(marks, memberName, member.Summary);
+                document.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
+
+                if (member is MethodModel m)
+                {
+                    //if (m.GenericParameters.Count > 0)
+                    //{
+                    //    document.WithHeader(4, "Generic Parameters");
+
+                    //    var table = document.AddTable().WithHeaders("Type");
+
+                    //    foreach (var p in m.GenericParameters)
+                    //        table.WithRow(p.Name);
+                    //}
+
+                    if (m.Parameters.Count > 0)
+                    {
+                        document.WithHeader(4, "Parameters");
+
+                        var table = document.AddTable().WithHeaders("Type", "Name");
+
+                        foreach (var p in m.Parameters)
+                            table.WithRow(p.ParameterType.GetFriendlyName(), p.Name, p.Summary);
+                    }
+                }
+
+                //// Marks
+                //var marks = " ";
+                //if (((member as MethodModel)?.IsStatic ?? (member as PropertyModel)?.IsStatic ?? (member as EventModel)?.IsStatic) == true)
+                //    marks += Bold("s") + " ";
+                //var access = member.Access;
+                //if (access == MemberAccess.Protected || access == MemberAccess.ProtectedInternal)
+                //    marks += Bold("p") + " ";
+                //if (((member as MethodModel)?.CanOverride ?? (member as PropertyModel)?.CanOverride ?? (member as EventModel)?.CanOverride) == true)
+                //    marks += Bold("v") + " ";
+
+                //// Return type
+                //var returnType = member is MethodModel m && m.IsConstructor
+                //    ? null
+                //    : EscapeHtml(member.GetResultFriendlyName(FriendlyNameOptions.Normal, Language));
+                //var memberName = EscapeHtml(member.GetFriendlySignature(MemberFriendlySignatureOptions.Name, Language));
+
+                //// Row
+                //if (returnType != null)
+                //    table.WithRow(marks, returnType, memberName, member.Summary);
+                //else
+                //    table.WithRow(marks, memberName, member.Summary);
             }
         }
     }

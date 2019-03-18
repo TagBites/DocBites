@@ -34,6 +34,7 @@
 
     <!-- References -->
     <ItemGroup>
+        <PackageReference Include="LiteDB" Version="4.1.4" />
         <PackageReference Include="Mono.Cecil" Version="0.10.0" />
         <PackageReference Include="CommandLineParser" Version="2.3.0" />
         <PackageReference Include="Newtonsoft.Json" Version="11.0.2" />
@@ -49,6 +50,9 @@
     <!-- Sources -->
     <ItemGroup>
         <Folder Include="Properties\" />
+    </ItemGroup>
+    <ItemGroup>
+      <Reference Include="System.IO.Compression" />
     </ItemGroup>
 
 </Project>

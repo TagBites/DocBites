@@ -24,6 +24,8 @@ namespace TagBites.Reflection
             var provider = CodeLanguageProvider.GetByName(language);
             return provider.GetAlias(type);
         }
+        public static string GetFriendlyName(this TypeModel type, CodeLanguage? language = null) => GetFriendlyName(type, FriendlyNameOptions.Normal, language);
+        public static string GetFriendlyName(this TypeModel type, in FriendlyNameOptions options, CodeLanguage? language = null) => GetFriendlyName((ITypeReferenceModel)type, options, language);
         public static string GetFriendlyName(this ITypeReferenceModel type, CodeLanguage? language = null) => GetFriendlyName(type, FriendlyNameOptions.Normal, language);
         public static string GetFriendlyName(this ITypeReferenceModel type, in FriendlyNameOptions options, CodeLanguage? language = null)
         {

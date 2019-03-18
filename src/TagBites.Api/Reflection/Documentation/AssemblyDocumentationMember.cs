@@ -1,0 +1,19 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace TagBites.Reflection
+{
+    public class AssemblyDocumentationMember
+    {
+        public AssemblyDocumentationMemberSignature Signature { get; internal set; }
+        public string Summary { get; internal set; }
+        public string Remarks { get; internal set; }
+        public string Returns { get; internal set; }
+        public IList<AssemblyDocumentationParameter> Parameters { get; internal set; }
+
+
+        public override string ToString() => Signature.ToString();
+    }
+}

@@ -1,3 +1,7 @@
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+
 namespace TagBites.Markdown
 {
     public class MarkdownDocument : MarkdownContentElement
@@ -5,6 +9,11 @@ namespace TagBites.Markdown
         public MarkdownDocument WithHeader(int level, string text)
         {
             AddHeader(level, text);
+            return this;
+        }
+        public MarkdownDocument WithHeader(int level, string text, string customId)
+        {
+            AddHeader(level, text).WithCustomId(customId);
             return this;
         }
         public MarkdownHeader AddHeader(int level, string text) => AddCore(new MarkdownHeader(level, text));

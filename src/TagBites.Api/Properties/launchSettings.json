@@ -2,7 +2,7 @@
   "profiles": {
     "TagBites.Api": {
       "commandName": "Project",
-      "commandLineArgs": "-i \"D:\\Projects\\TagBites\\TagBites.Net\\bin\\Release\\netstandard2.0\\TagBites.Net.dll\""
+      "commandLineArgs": "docs -o \"C:\\Users\\User\\Desktop\\TagBites.Net.zip\" -c zip -u \"/net/api/\" -i \"D:\\Projects\\TagBites\\TagBites.Net\\bin\\Release\\netstandard2.0\\TagBites.Net.dll\" "
     }
   }
 }

@@ -110,7 +110,7 @@ namespace TagBites.Reflection
             {
                 sb.Append('[');
 
-                var parameters = WriteMemberParameters(model.DeclaringType, model.Parameters, false, false, options.TypeNameOptions);
+                var parameters = WriteMemberParameters(model.DeclaringType, model.Parameters, false, options.IncludeParametersNames, options.TypeNameOptions);
                 if (!string.IsNullOrEmpty(parameters))
                     sb.Append(parameters);
 
@@ -166,7 +166,7 @@ namespace TagBites.Reflection
             // Parameters
             sb.Append('(');
 
-            var parameters = WriteMemberParameters(model.DeclaringType, model.Parameters, model.IsExtension, false, options.TypeNameOptions);
+            var parameters = WriteMemberParameters(model.DeclaringType, model.Parameters, model.IsExtension, options.IncludeParametersNames, options.TypeNameOptions);
             if (!string.IsNullOrEmpty(parameters))
                 sb.Append(parameters);
 
@@ -248,6 +248,12 @@ namespace TagBites.Reflection
                     sb.Append((parameter.IsOut ? "out " : "ref ") + name.Substring(0, name.Length - 1));
                 else
                     sb.Append(name);
+
+                if (includeNames)
+                {
+                    sb.Append(' ');
+                    sb.Append(parameter.Name);
+                }
             }
 
             return sb?.ToString();

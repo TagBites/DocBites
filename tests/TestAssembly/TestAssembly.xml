@@ -28,19 +28,24 @@
             Usage example
             </example>
         </member>
-        <member name="P:TestAssembly.CommentsClass.SeeAlsoField">
+        <member name="P:TestAssembly.CommentsClass.SeeField">
             <summary>
-            Summary with see also field (<seealso cref="F:TestAssembly.CommentsClass.Field"/>) 
+            Summary with see also field (<see cref="F:TestAssembly.CommentsClass.Field"/>) 
             </summary>
         </member>
-        <member name="P:TestAssembly.CommentsClass.SeeAlsoProperty">
+        <member name="P:TestAssembly.CommentsClass.SeeProperty">
             <summary>
-            Summary with see also field (<seealso cref="P:TestAssembly.CommentsClass.Property"/>) 
+            Summary with see also field (<see cref="P:TestAssembly.CommentsClass.Property"/>) 
             </summary>
         </member>
-        <member name="P:TestAssembly.CommentsClass.SeeAlsoClass">
+        <member name="P:TestAssembly.CommentsClass.SeeClass">
             <summary>
-            Summary with see also pointer class (<seealso cref="T:TestAssembly.PointersClass"/>) 
+            Summary with see also pointer class (<see cref="T:TestAssembly.PointersClass"/>) 
+            </summary>
+        </member>
+        <member name="P:TestAssembly.CommentsClass.SeeMethod">
+            <summary>
+            Summary with see also pointer class (<see cref="M:TestAssembly.TemplatesClass`2.MethodWithSelfParameter(System.Func{TestAssembly.TemplatesClass{`0,`1}})"/>) 
             </summary>
         </member>
         <member name="P:TestAssembly.CommentsClass.Item(System.Int32)">

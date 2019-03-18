@@ -11,6 +11,7 @@ namespace TagBites.Reflection
         public bool IsGenericParameter { get => Flag.FlagGetBit(4); internal set => Flag = Flag.FlagSetBit(4, value); }
 
         public string Name { get; internal set; }
+        public string Summary { get; internal set; }
         public ITypeReferenceModel ParameterType { get; internal set; }
 
 

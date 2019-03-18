@@ -28,7 +28,12 @@ namespace TagBites.Reflection
         public string Remarks { get; internal set; }
 
 
-        public string GetDocsSignature() => TypeManager.GetDocsSignature(this);
+        public string GetDocsSignatureString() => TypeManager.GetDocsSignature(this);
+        public AssemblyDocumentationMemberSignature GetDocsSignature()
+        {
+            AssemblyDocumentationMemberSignature.TryParse(GetDocsSignatureString(), out var s);
+            return s;
+        }
 
         public override string ToString() => Signature;
     }

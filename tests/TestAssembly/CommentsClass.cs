@@ -30,19 +30,24 @@ namespace TestAssembly
         public int Property { get; set; }
 
         /// <summary>
-        /// Summary with see also field (<seealso cref="Field"/>) 
+        /// Summary with see also field (<see cref="Field"/>) 
         /// </summary>
-        public int SeeAlsoField { get; set; }
+        public int SeeField { get; set; }
 
         /// <summary>
-        /// Summary with see also field (<seealso cref="Property"/>) 
+        /// Summary with see also field (<see cref="Property"/>) 
         /// </summary>
-        public int SeeAlsoProperty { get; set; }
+        public int SeeProperty { get; set; }
 
         /// <summary>
-        /// Summary with see also pointer class (<seealso cref="PointersClass"/>) 
+        /// Summary with see also pointer class (<see cref="PointersClass"/>) 
         /// </summary>
-        public int SeeAlsoClass { get; set; }
+        public int SeeClass { get; set; }
+
+        /// <summary>
+        /// Summary with see also pointer class (<see cref="TemplatesClass{TP1,TP2}.MethodWithSelfParameter(Func{TemplatesClass{TP1, TP2}})"/>) 
+        /// </summary>
+        public int SeeMethod { get; set; }
 
         /// <summary>
         /// Indexer summary

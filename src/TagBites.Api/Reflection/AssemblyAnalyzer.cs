@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using Mono.Cecil;
 
@@ -13,12 +14,34 @@ namespace TagBites.Reflection
 
         public AssemblyModel Analyze(string fileName)
         {
-            var model = new AssemblyModel();
+            if (fileName == null)
+                throw new ArgumentNullException(nameof(fileName));
 
-            var ass = AssemblyDefinition.ReadAssembly(fileName);
-            var types = ass.MainModule.Types;
+            return Analyze(AssemblyDefinition.ReadAssembly(fileName));
+        }
+        public AssemblyModel Analyze(Stream stream)
+        {
+            if (stream == null)
+                throw new ArgumentNullException(nameof(stream));
 
-            foreach (var type in CollectionHelper.GetRecursive(types, x => x.NestedTypes))
+            return Analyze(AssemblyDefinition.ReadAssembly(stream));
+        }
+        private AssemblyModel Analyze(AssemblyDefinition assembly)
+        {
+            var mainModule = assembly.MainModule;
+            var types = CollectionHelper.GetRecursive(mainModule.Types, x => x.NestedTypes);
+
+            var model = new AssemblyModel
+            {
+                AssemblyName = assembly.Name.Name,
+                Version = assembly.Name.Version.ToString(),
+                FullVersion = mainModule.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName == "System.Reflection.AssemblyInformationalVersionAttribute")?.ConstructorArguments[0].Value as string,
+                PublicKeyToken = string.Concat(assembly.Name.PublicKeyToken.Select(x => x.ToString("x2"))),
+                Culture = assembly.Name.Culture,
+                ProcessorArchitecture = mainModule.Architecture.ToString()
+            };
+
+            foreach (var type in types)
             {
                 var m = GetType(type);
                 if (m != null)
