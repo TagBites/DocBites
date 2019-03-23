@@ -12,12 +12,15 @@ namespace TagBites.Markdown
         public int Indent { get; private set; }
         public int Length => StringBuilder.Length;
 
-        public MarkdownStringBuilder()
-            : this(new StringBuilder())
+        public bool CleanTextMode { get; }
+
+        public MarkdownStringBuilder(bool cleanTextMode)
+            : this(new StringBuilder(), cleanTextMode)
         { }
-        public MarkdownStringBuilder(StringBuilder stringBuilder)
+        public MarkdownStringBuilder(StringBuilder stringBuilder, bool cleanTextMode)
         {
             StringBuilder = stringBuilder;
+            CleanTextMode = cleanTextMode;
         }
 
 

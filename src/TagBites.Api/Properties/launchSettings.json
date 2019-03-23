@@ -2,7 +2,7 @@
   "profiles": {
     "TagBites.Api": {
       "commandName": "Project",
-      "commandLineArgs": "docs -o \"C:\\Users\\User\\Desktop\\TagBites.Net.zip\" -c zip -u \"/net/api/\" -i \"D:\\Projects\\TagBites\\TagBites.Net\\bin\\Release\\netstandard2.0\\TagBites.Net.dll\" "
+      "commandLineArgs": "docs -o \"Vendo.zip\" -s \"Vendo.sidx\" -c zip -u \"/api/\" -i \"D:\\Projects\\Vendo\\Master\\Release\\Amag.*.dll\" \"D:\\Projects\\Vendo\\Master\\Release\\Amag.App.exe\" "
     }
   }
 }

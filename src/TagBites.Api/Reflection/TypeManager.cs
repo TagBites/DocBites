@@ -349,8 +349,8 @@ namespace TagBites.Reflection
             }
 
             // Result
-            if (typeModel.Signature != typeSignature)
-                throw new NotSupportedException($"Not supported type signature ({typeSignature}).");
+            //if (typeModel.Signature != typeSignature)
+            //    throw new NotSupportedException($"Not supported type signature ({typeSignature}).");
 
             return typeModel;
         }

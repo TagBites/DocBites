@@ -1,6 +1,6 @@
 namespace TagBites.Markdown
 {
-    public class MarkdownHeader : MarkdownContentElement
+    public class MarkdownHeader : MarkdownElement
     {
         public int Level { get; }
         public string Text { get; }
@@ -22,19 +22,24 @@ namespace TagBites.Markdown
 
         protected internal override void Resolve(MarkdownStringBuilder builder)
         {
-            for (var i = 0; i < Level; i++)
-                builder.Append('#');
-
-            builder.Append(' ');
-            builder.Append(Text);
-
-            if (!string.IsNullOrEmpty(CustomId))
+            if (builder.CleanTextMode)
+                builder.Append(Text);
+            else
             {
-                builder.Append('{');
-                if (CustomId[0] != '#')
+                for (var i = 0; i < Level; i++)
                     builder.Append('#');
-                builder.Append(CustomId);
-                builder.Append('}');
+
+                builder.Append(' ');
+                builder.Append(Text);
+
+                if (!string.IsNullOrEmpty(CustomId))
+                {
+                    builder.Append('{');
+                    if (CustomId[0] != '#')
+                        builder.Append('#');
+                    builder.Append(CustomId);
+                    builder.Append('}');
+                }
             }
         }
     }

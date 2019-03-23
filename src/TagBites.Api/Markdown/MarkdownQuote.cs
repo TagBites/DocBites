@@ -12,7 +12,8 @@ namespace TagBites.Markdown
 
         protected internal override void Resolve(MarkdownStringBuilder builder)
         {
-            builder.Append("> ");
+            if (!builder.CleanTextMode)
+                builder.Append("> ");
             builder.Append(Text);
         }
     }

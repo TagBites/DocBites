@@ -14,12 +14,17 @@ namespace TagBites.Markdown
 
         protected internal override void Resolve(MarkdownStringBuilder builder)
         {
-            builder.Append("```");
-            builder.Append(Language);
-            builder.AppendLine();
-            builder.Append(Code);
-            builder.AppendLine();
-            builder.Append("```");
+            if (builder.CleanTextMode)
+                builder.Append(Code);
+            else
+            {
+                builder.Append("```");
+                builder.Append(Language);
+                builder.AppendLine();
+                builder.Append(Code);
+                builder.AppendLine();
+                builder.Append("```");
+            }
         }
     }
 }

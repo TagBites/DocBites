@@ -210,7 +210,7 @@ namespace TagBites.Reflection
             }
             else
             {
-                var isMethod = docMemberSignature[0] == 'M';
+                var isMethod = docMemberSignature[0] == 'M' || docMemberSignature[0] == 'P';
                 var variantIndex = isMethod ? docMemberSignature.IndexOf('(') : -1;
                 if (variantIndex > 0)
                 {
@@ -258,7 +258,7 @@ namespace TagBites.Reflection
                     if (index + 2 >= memberName.Length || memberName[index + 1] != '`')
                         return false;
 
-                    if (!byte.TryParse(typeName.Substring(index + 2), out memberGenericParametersCount))
+                    if (!byte.TryParse(memberName.Substring(index + 2), out memberGenericParametersCount))
                         memberGenericParametersCount = 0;
                 }
             }

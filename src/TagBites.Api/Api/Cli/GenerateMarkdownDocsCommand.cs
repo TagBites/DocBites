@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using CommandLine;
 using TagBites.Api.Docs;
+using TagBites.Indexes;
 using TagBites.IO;
 using TagBites.Markdown;
 using TagBites.Reflection;
@@ -28,6 +30,9 @@ namespace TagBites.Api.Cli
         //[Option('n', "np", HelpText = "Nuget package")]
         //public string NugetPackage { get; set; }
 
+        [Option('s', "sio", HelpText = "Search index output file name")]
+        public string SearchIndexOutput { get; set; }
+
         [Required]
         [Option('u', "url", HelpText = "API root url")]
         public string ApiRootUrl { get; set; }
@@ -35,9 +40,54 @@ namespace TagBites.Api.Cli
         [Option('c', "container", HelpText = "Container type (db, zip)")]
         public string ContainerType { get; set; }
 
+        //[Option('n', "ns", HelpText = "List of allowed namespaces")]
+        //public IEnumerable<string> Namespaces { get; set; }
+
 
         protected override void ExecuteCore()
         {
+            //using (var searchIndex = new SearchIndexBuilder("index.sidx"))
+            //{
+            //    searchIndex.Index("/docs/readme.md", "Readme File Title", "This is an example of readme text file content.");
+            //    searchIndex.Index("/docs/start.md", "Start File Title", "This is an example of start text file content.");
+            //}
+            //using (var searchIndex = new SearchIndex("index.sidx"))
+            //{
+            //    var results = searchIndex.Search("file content");
+
+            //    for (var i = 0; i < results.Count; i++)
+            //    {
+            //        var result = results[i];
+            //        Console.WriteLine("{0}. {1}", i + 1, result.Title);
+            //        Console.WriteLine(result.Preview);
+            //        Console.WriteLine("Url: {0}", result.Url);
+            //        Console.WriteLine();
+            //    }
+            //}
+
+            // 1. Readme File Title
+            // This is an example of readme text <mark>file</mark> <mark>content</mark>.
+            // Url: /docs/readme.md
+            //
+            // 2. Start File Title
+            // This is an example of start text <mark>file</mark> <mark>content</mark>.
+            // Url: /docs/start.md
+
+            //{
+            //    var s = DateTime.Now;
+
+            //    using (var searchIndex = new SearchIndex(SearchIndexOutput))
+            //    {
+            //        for (var i = 0; i < 1000; i++)
+            //            searchIndex.Search("podstawie modelu w trybie");
+            //    }
+
+            //    var e = DateTime.Now;
+            //    Console.WriteLine($"{(e - s).TotalMilliseconds:0.00} ms");
+            //    Console.ReadLine();
+            //}
+            //return;
+
             // Create container
             Func<IFileSystemContainer> containerCreator;
             switch (ContainerType?.ToLower())
@@ -63,27 +113,41 @@ namespace TagBites.Api.Cli
             var analyzer = new AssemblyAnalyzer();
             var linkProvider = new DocumentationReferenceResolver();
 
-            foreach (var input in Input)
+            var allFiles = Input.SelectMany(input =>
             {
-                var assembly = analyzer.Analyze(input);
+                return input.Contains("*")
+                    ? Directory.GetFiles(Path.GetDirectoryName(input) ?? "/", Path.GetFileName(input))
+                    : new[] { input };
+            }).ToList();
+
+
+            Parallel.ForEach(allFiles, file =>
+            {
+                var assembly = analyzer.Analyze(file);
                 linkProvider.AddAssembly(assembly, ApiRootUrl, false);
 
-                assemblies.Add((assembly, input));
-            }
+                assemblies.Add((assembly, file));
+                Console.WriteLine("Done {0} (loaded types: {1})", assembly.AssemblyName, assembly.Types.Count);
+            });
 
             // Load documentation
             foreach (var item in assemblies)
             {
                 var xmlFile = Path.ChangeExtension(item.Path, ".xml");
+                if (File.Exists(xmlFile))
+                {
+                    var assemblyDocs = new AssemblyDocumentation();
+                    assemblyDocs.ReferenceResolver = linkProvider;
+                    assemblyDocs.Load(xmlFile);
 
-                var assemblyDocs = new AssemblyDocumentation();
-                assemblyDocs.ReferenceResolver = linkProvider;
-                assemblyDocs.Load(xmlFile);
-
-                item.Model.LoadDocumentation(assemblyDocs);
+                    if (assemblyDocs.AssemblyName == item.Model.AssemblyName)
+                        item.Model.LoadDocumentation(assemblyDocs);
+                }
             }
 
             // Create API documentation
+            Console.WriteLine("Creating documentation ...");
+
             using (var container = containerCreator())
             {
                 var builder = new DocumentationBuilder();
@@ -122,13 +186,13 @@ namespace TagBites.Api.Cli
                 {
                     var summaryDocument = new MarkdownDocument();
 
-                    summaryDocument.AddHeader(1, "API");
+                    summaryDocument.AddHeader(1, "API Summary");
                     summaryDocument.AddHeader(2, "Important Classes");
 
                     var list = summaryDocument.AddList();
 
                     var types = assemblies.SelectMany(x => x.Model.Types)
-                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception"))
+                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception") && (x.Kind == TypeKind.Class || x.Kind == TypeKind.Interface))
                         .OrderBy(x => x.Name);
                     foreach (var type in types)
                     {
@@ -151,9 +215,29 @@ namespace TagBites.Api.Cli
                         builder.WriteTypeDoc(document, type);
 
                         var fileName = DocumentationReferenceResolver.CorrectMemberUrlName(type.GetDocsSignatureString().Substring(2)) + ".md";
+                        var fileContent = document.ToString();
 
-                        using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString())))
+                        using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(fileContent)))
                             container.WriteFileAsync(fileName, ms).Wait();
+                    }
+            }
+
+            // Create search index
+            Console.WriteLine("Creating search index ...");
+
+            using (var searchIndex = new SearchIndexBuilder(SearchIndexOutput))
+            {
+                foreach (var assembly in assemblies)
+                    foreach (var type in assembly.Model.Types)
+                    {
+                        var url = linkProvider.Resolve(null, type.GetDocsSignature(), false);
+                        searchIndex.Index(url, DocumentationBuilder.GetTypeTitle(type), DocumentationBuilder.GetTypeText(type));
+
+                        foreach (var member in type.GetMembers())
+                        {
+                            url = linkProvider.Resolve(null, member.GetDocsSignature(), false);
+                            searchIndex.Index(url, DocumentationBuilder.GetMemberTitle(member), DocumentationBuilder.GetMemberText(member));
+                        }
                     }
             }
         }

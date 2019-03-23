@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using TagBites.Markdown;
 using TagBites.Reflection;
 using static TagBites.Markdown.MarkdownSyntax;
@@ -49,16 +50,6 @@ namespace TagBites.Api.Docs
 
                 if (member is MethodModel m)
                 {
-                    //if (m.GenericParameters.Count > 0)
-                    //{
-                    //    document.WithHeader(4, "Generic Parameters");
-
-                    //    var table = document.AddTable().WithHeaders("Type");
-
-                    //    foreach (var p in m.GenericParameters)
-                    //        table.WithRow(p.Name);
-                    //}
-
                     if (m.Parameters.Count > 0)
                     {
                         document.WithHeader(4, "Parameters");
@@ -69,29 +60,52 @@ namespace TagBites.Api.Docs
                             table.WithRow(p.ParameterType.GetFriendlyName(), p.Name, p.Summary);
                     }
                 }
-
-                //// Marks
-                //var marks = " ";
-                //if (((member as MethodModel)?.IsStatic ?? (member as PropertyModel)?.IsStatic ?? (member as EventModel)?.IsStatic) == true)
-                //    marks += Bold("s") + " ";
-                //var access = member.Access;
-                //if (access == MemberAccess.Protected || access == MemberAccess.ProtectedInternal)
-                //    marks += Bold("p") + " ";
-                //if (((member as MethodModel)?.CanOverride ?? (member as PropertyModel)?.CanOverride ?? (member as EventModel)?.CanOverride) == true)
-                //    marks += Bold("v") + " ";
-
-                //// Return type
-                //var returnType = member is MethodModel m && m.IsConstructor
-                //    ? null
-                //    : EscapeHtml(member.GetResultFriendlyName(FriendlyNameOptions.Normal, Language));
-                //var memberName = EscapeHtml(member.GetFriendlySignature(MemberFriendlySignatureOptions.Name, Language));
-
-                //// Row
-                //if (returnType != null)
-                //    table.WithRow(marks, returnType, memberName, member.Summary);
-                //else
-                //    table.WithRow(marks, memberName, member.Summary);
             }
+        }
+
+        public static string GetTypeTitle(TypeModel member)
+        {
+            return member.GetFriendlyName();
+        }
+        public static string GetTypeText(TypeModel member)
+        {
+            var sb = new StringBuilder();
+
+            if (!string.IsNullOrEmpty(member.Summary))
+                sb.Append(member.Summary);
+
+            return sb.ToString();
+        }
+
+        public static string GetMemberTitle(MemberModel member)
+        {
+            return member.DeclaringType.GetFriendlyName() + "." + member.GetFriendlyName();
+        }
+        public static string GetMemberText(MemberModel member)
+        {
+            var sb = new StringBuilder();
+
+            if (!string.IsNullOrEmpty(member.Summary))
+                sb.Append(member.Summary);
+
+            if (member is MethodModel m && m.Parameters.Count > 0 && m.Parameters.Any(x => !string.IsNullOrEmpty(x.Summary)))
+            {
+                if (sb.Length > 0)
+                    sb.Append(' ');
+
+                sb.Append("Parameters: ");
+
+                for (var i = 0; i < m.Parameters.Count; i++)
+                {
+                    if (i > 0)
+                        sb.Append("; ");
+
+                    var p = m.Parameters[i];
+                    sb.AppendFormat("{0} - {1}", p.Name, p.Summary);
+                }
+            }
+
+            return sb.ToString();
         }
     }
 }

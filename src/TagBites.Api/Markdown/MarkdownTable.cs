@@ -36,66 +36,94 @@ namespace TagBites.Markdown
 
         protected internal override void Resolve(MarkdownStringBuilder builder)
         {
-            // Widths
-            var widths = new List<int>();
-
-            foreach (var column in Headers)
-                widths.Add(column?.Length ?? 0);
-
-            foreach (var row in Rows)
+            if (builder.CleanTextMode)
             {
-                for (var i = 0; i < row.Count; i++)
-                    if (widths.Count <= i)
-                        widths.Add(row[i]?.Length ?? 0);
-                    else
-                        widths[i] = Math.Max(widths[i], row[i]?.Length ?? 0);
+                for (var i = 0; i < Rows.Count; i++)
+                {
+                    if (i >= 0)
+                        builder.AppendLine();
+
+                    WriteRow(builder, null, Rows[i]);
+                }
             }
-
-            for (var i = 0; i < widths.Count; i++)
-                if (widths[i] == 0)
-                    widths[i] = 1;
-
-            // Headers
-            WriteRow(builder, widths, Headers);
-            builder.AppendLine();
-
-            // Line
-            builder.Append("| ");
-            for (var i = 0; i < widths.Count; i++)
+            else
             {
-                if (i > 0)
-                    builder.Append(" | ");
+                // Widths
+                var widths = new List<int>();
 
-                builder.Append('-', widths[i]);
-            }
-            builder.Append(" |");
+                foreach (var column in Headers)
+                    widths.Add(column?.Length ?? 0);
 
-            // Rows
-            for (var i = 0; i < Rows.Count; i++)
-            {
-                if (i >= 0)
-                    builder.AppendLine();
+                foreach (var row in Rows)
+                {
+                    for (var i = 0; i < row.Count; i++)
+                        if (widths.Count <= i)
+                            widths.Add(row[i]?.Length ?? 0);
+                        else
+                            widths[i] = Math.Max(widths[i], row[i]?.Length ?? 0);
+                }
 
-                WriteRow(builder, widths, Rows[i]);
+                for (var i = 0; i < widths.Count; i++)
+                    if (widths[i] == 0)
+                        widths[i] = 1;
+
+                // Headers
+                WriteRow(builder, widths, Headers);
+                builder.AppendLine();
+
+                // Line
+                builder.Append("| ");
+                for (var i = 0; i < widths.Count; i++)
+                {
+                    if (i > 0)
+                        builder.Append(" | ");
+
+                    builder.Append('-', widths[i]);
+                }
+                builder.Append(" |");
+
+                // Rows
+                for (var i = 0; i < Rows.Count; i++)
+                {
+                    if (i >= 0)
+                        builder.AppendLine();
+
+                    WriteRow(builder, widths, Rows[i]);
+                }
             }
         }
 
         private void WriteRow(MarkdownStringBuilder builder, IList<int> widths, IList<string> cells)
         {
-            builder.Append("| ");
-            for (var i = 0; i < widths.Count; i++)
+            if (builder.CleanTextMode)
             {
-                if (i > 0)
-                    builder.Append(" | ");
+                for (var i = 0; i < cells.Count; i++)
+                {
+                    if (i > 0)
+                        builder.Append(" ");
 
-                var data = i < cells.Count ? cells[i] : null;
-                if (data != null)
-                    builder.Append(data);
-
-                var spaces = widths[i] - (data?.Length ?? 0);
-                builder.AppendSpaces(spaces);
+                    var data = cells[i];
+                    if (data != null)
+                        builder.Append(data);
+                }
             }
-            builder.Append(" |");
+            else
+            {
+                builder.Append("| ");
+                for (var i = 0; i < widths.Count; i++)
+                {
+                    if (i > 0)
+                        builder.Append(" | ");
+
+                    var data = i < cells.Count ? cells[i] : null;
+                    if (data != null)
+                        builder.Append(data);
+
+                    var spaces = widths[i] - (data?.Length ?? 0);
+                    builder.AppendSpaces(spaces);
+                }
+                builder.Append(" |");
+            }
         }
     }
 }

@@ -43,6 +43,30 @@ namespace TagBites.Reflection
 
             foreach (var type in types)
             {
+                // TODO
+                if (type.FullName.StartsWith("Amag.Services.WSInternal.")
+                    || type.FullName.StartsWith("Amag.Services.WS."))
+                    continue;
+
+                // Microsoft.Xml.Serialization.GeneratedAssembly
+                if (type.Namespace?.StartsWith("Microsoft.Xml.Serialization.GeneratedAssembly") == true)
+                    continue;
+
+                // Native classes
+                if (type.CustomAttributes.Any(x => x.AttributeType.FullName == "System.Runtime.CompilerServices.NativeCppClassAttribute"))
+                    continue;
+
+                // Auto generated
+                if (type.CustomAttributes.Any(x => x.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute")
+                    && type.CustomAttributes.All(x => x.AttributeType.FullName != "System.CodeDom.Compiler.GeneratedCodeAttribute"))
+                {
+                    continue;
+                }
+
+                // msclr
+                if (type.FullName.StartsWith("msclr."))
+                    continue;
+
                 var m = GetType(type);
                 if (m != null)
                     model.Types.Add(m);
@@ -104,12 +128,14 @@ namespace TagBites.Reflection
             }
 
             // Assembly
-            model.Assembly = _typeManager.ResolveAssembly(definition);
+            lock (_typeManager)
+                model.Assembly = _typeManager.ResolveAssembly(definition);
 
             // Signatures
             model.Signature = TypeManager.GetSignature(model);
 
-            _typeManager.Register(model);
+            lock (_typeManager)
+                _typeManager.Register(model);
 
             // Members
             foreach (var member in definition.Events.OrderBy(x => x.Name))
@@ -258,7 +284,8 @@ namespace TagBites.Reflection
         }
         private ITypeReferenceModel GetTypeReference(TypeReference type)
         {
-            return _typeManager.ResolveType(type);
+            lock (_typeManager)
+                return _typeManager.ResolveType(type);
         }
         private void FillMember(MemberModel model, IMemberDefinition definition)
         {
@@ -269,14 +296,14 @@ namespace TagBites.Reflection
 
         public static TypeKind GetTypeKind(TypeDefinition definition)
         {
-            if (definition.IsClass)
-                return TypeKind.Class;
-            if (definition.IsValueType)
-                return TypeKind.ValueType;
-            if (definition.IsInterface)
-                return TypeKind.Interface;
             if (definition.IsEnum)
                 return TypeKind.Enum;
+            if (definition.IsValueType)
+                return TypeKind.ValueType;
+            if (definition.IsClass)
+                return TypeKind.Class;
+            if (definition.IsInterface)
+                return TypeKind.Interface;
 
             // TODO delegate
             throw new NotImplementedException();
