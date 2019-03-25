@@ -34,8 +34,7 @@
 
     <!-- References -->
     <ItemGroup>
-        <PackageReference Include="TagBites.Indexes" Version="1.0.0-beta1" />
-        <PackageReference Include="LiteDB" Version="4.1.4" />
+        <PackageReference Include="TagBites.Indexes" Version="1.0.0-beta4" />
         <PackageReference Include="Markdig" Version="0.16.0" />
         <PackageReference Include="Mono.Cecil" Version="0.10.0" />
         <PackageReference Include="CommandLineParser" Version="2.3.0" />

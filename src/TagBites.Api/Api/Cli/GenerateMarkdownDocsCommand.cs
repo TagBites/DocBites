@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using CommandLine;
@@ -40,62 +41,13 @@ namespace TagBites.Api.Cli
         [Option('c', "container", HelpText = "Container type (db, zip)")]
         public string ContainerType { get; set; }
 
-        //[Option('n', "ns", HelpText = "List of allowed namespaces")]
-        //public IEnumerable<string> Namespaces { get; set; }
-
 
         protected override void ExecuteCore()
         {
-            //using (var searchIndex = new SearchIndexBuilder("index.sidx"))
-            //{
-            //    searchIndex.Index("/docs/readme.md", "Readme File Title", "This is an example of readme text file content.");
-            //    searchIndex.Index("/docs/start.md", "Start File Title", "This is an example of start text file content.");
-            //}
-            //using (var searchIndex = new SearchIndex("index.sidx"))
-            //{
-            //    var results = searchIndex.Search("file content");
-
-            //    for (var i = 0; i < results.Count; i++)
-            //    {
-            //        var result = results[i];
-            //        Console.WriteLine("{0}. {1}", i + 1, result.Title);
-            //        Console.WriteLine(result.Preview);
-            //        Console.WriteLine("Url: {0}", result.Url);
-            //        Console.WriteLine();
-            //    }
-            //}
-
-            // 1. Readme File Title
-            // This is an example of readme text <mark>file</mark> <mark>content</mark>.
-            // Url: /docs/readme.md
-            //
-            // 2. Start File Title
-            // This is an example of start text <mark>file</mark> <mark>content</mark>.
-            // Url: /docs/start.md
-
-            //{
-            //    var s = DateTime.Now;
-
-            //    using (var searchIndex = new SearchIndex(SearchIndexOutput))
-            //    {
-            //        for (var i = 0; i < 1000; i++)
-            //            searchIndex.Search("podstawie modelu w trybie");
-            //    }
-
-            //    var e = DateTime.Now;
-            //    Console.WriteLine($"{(e - s).TotalMilliseconds:0.00} ms");
-            //    Console.ReadLine();
-            //}
-            //return;
-
             // Create container
             Func<IFileSystemContainer> containerCreator;
             switch (ContainerType?.ToLower())
             {
-                case "db":
-                    File.Delete(Output);
-                    containerCreator = () => new LiteDbFileSystemContainer(Output);
-                    break;
                 case "zip":
                     File.Delete(Output);
                     containerCreator = () => new ZipFileSystemContainer(Output);
@@ -231,12 +183,13 @@ namespace TagBites.Api.Cli
                     foreach (var type in assembly.Model.Types)
                     {
                         var url = linkProvider.Resolve(null, type.GetDocsSignature(), false);
-                        searchIndex.Index(url, DocumentationBuilder.GetTypeTitle(type), DocumentationBuilder.GetTypeText(type));
+                        searchIndex.Index(url, DocumentationBuilder.GetTypeTitle(type), ToPlainText(DocumentationBuilder.GetTypeText(type)));
+
 
                         foreach (var member in type.GetMembers())
                         {
                             url = linkProvider.Resolve(null, member.GetDocsSignature(), false);
-                            searchIndex.Index(url, DocumentationBuilder.GetMemberTitle(member), DocumentationBuilder.GetMemberText(member));
+                            searchIndex.Index(url, DocumentationBuilder.GetMemberTitle(member), ToPlainText(DocumentationBuilder.GetMemberText(member)));
                         }
                     }
             }
@@ -255,6 +208,10 @@ namespace TagBites.Api.Cli
             }
 
             return sb.ToString();
+        }
+        private string ToPlainText(string text)
+        {
+            return Markdig.Markdown.ToPlainText(text);
         }
     }
 }

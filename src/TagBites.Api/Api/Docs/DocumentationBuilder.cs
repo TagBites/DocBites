@@ -79,7 +79,10 @@ namespace TagBites.Api.Docs
 
         public static string GetMemberTitle(MemberModel member)
         {
-            return member.DeclaringType.GetFriendlyName() + "." + member.GetFriendlyName();
+            var name = member.GetFriendlyName(FriendlyNameOptions.Normal);
+            var idx = name.IndexOf('(');
+
+            return member.DeclaringType.GetFriendlyName() + "." + (idx < 0 ? name : name.Substring(0, idx));
         }
         public static string GetMemberText(MemberModel member)
         {
