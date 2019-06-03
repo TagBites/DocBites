@@ -10,17 +10,14 @@ namespace TagBites.Markdown
         }
 
 
-        public MarkdownListElement AddChildElement(string text)
-        {
-            var element = new MarkdownListElement(text);
-            AddCore(element);
-            return element;
-        }
-
         protected internal override void Resolve(MarkdownStringBuilder builder)
         {
             builder.Append(Text);
+            builder.AppendLine();
+
+            builder.PushIndent(builder.Indent + 1);
             base.Resolve(builder);
+            builder.PopIndent();
         }
     }
 }

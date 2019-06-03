@@ -28,7 +28,7 @@ namespace TagBites.Markdown
             if (_content == null)
                 return;
 
-            if (builder.Length > 0)
+            if (builder.Length > 0 && !(this is MarkdownListElement))
             {
                 builder.AppendLine();
                 builder.AppendLine();

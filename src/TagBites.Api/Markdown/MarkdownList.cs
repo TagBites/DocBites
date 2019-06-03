@@ -23,9 +23,6 @@ namespace TagBites.Markdown
             {
                 var element = Elements[i];
 
-                if (i > 0)
-                    builder.AppendLine();
-
                 if (IsOrdered)
                 {
                     builder.Append((i + 1).ToString());
@@ -34,10 +31,6 @@ namespace TagBites.Markdown
                 else
                     builder.Append("- ");
 
-                if (IsCheckList)
-                    builder.Append((element as MarkdownCheckListElement)?.IsChecked == true ? "[x] " : "[ ] ");
-
-                builder.PushIndent();
                 element.Resolve(builder);
             }
         }

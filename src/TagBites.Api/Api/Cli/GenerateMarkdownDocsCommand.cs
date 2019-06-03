@@ -1,15 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading.Tasks;
 using CommandLine;
+using Lucene.Net.Support;
 using TagBites.Api.Docs;
-using TagBites.Indexes;
 using TagBites.IO;
-using TagBites.Markdown;
 using TagBites.Reflection;
 
 namespace TagBites.Api.Cli
@@ -25,6 +21,10 @@ namespace TagBites.Api.Cli
         [Option('i', "input", HelpText = "List of assemblies or directories")]
         public IEnumerable<string> Input { get; set; }
 
+        [Required]
+        [Option('d', "docs", HelpText = "Docs directory")]
+        public string Docs { get; set; }
+
         //[Option('s', "separate", HelpText = "Members in separate files")]
         //public bool MembersInSeparateFiles { get; set; }
 
@@ -36,10 +36,15 @@ namespace TagBites.Api.Cli
 
         [Required]
         [Option('u', "url", HelpText = "API root url")]
-        public string ApiRootUrl { get; set; }
+        public string RootUrl { get; set; }
+        public string ApiRootUrl => (RootUrl?.Replace("\\", "/").TrimEnd('/') ?? "") + "/api";
+        public string DocsRootUrl => (RootUrl?.Replace("\\", "/").TrimEnd('/') ?? "") + "/docs";
 
         [Option('c', "container", HelpText = "Container type (db, zip)")]
         public string ContainerType { get; set; }
+
+        [Option('f', "menufilter", HelpText = "File to filter api menu (full type names)")]
+        public string MenuFilterFileName { get; set; }
 
 
         protected override void ExecuteCore()
@@ -60,158 +65,29 @@ namespace TagBites.Api.Cli
                     break;
             }
 
-            // Load assemblies
-            List<(AssemblyModel Model, string Path)> assemblies = new List<(AssemblyModel, string)>();
-            var analyzer = new AssemblyAnalyzer();
-            var linkProvider = new DocumentationReferenceResolver();
-
-            var allFiles = Input.SelectMany(input =>
-            {
-                return input.Contains("*")
-                    ? Directory.GetFiles(Path.GetDirectoryName(input) ?? "/", Path.GetFileName(input))
-                    : new[] { input };
-            }).ToList();
-
-
-            Parallel.ForEach(allFiles, file =>
-            {
-                var assembly = analyzer.Analyze(file);
-                linkProvider.AddAssembly(assembly, ApiRootUrl, false);
-
-                assemblies.Add((assembly, file));
-                Console.WriteLine("Done {0} (loaded types: {1})", assembly.AssemblyName, assembly.Types.Count);
-            });
+            // Load product
+            var product = new ProductModel();
+            product.Assemblies.AddRange(AssemblyAnalyzer.LoadAssemblies(Input));
 
             // Load documentation
-            foreach (var item in assemblies)
-            {
-                var xmlFile = Path.ChangeExtension(item.Path, ".xml");
-                if (File.Exists(xmlFile))
-                {
-                    var assemblyDocs = new AssemblyDocumentation();
-                    assemblyDocs.ReferenceResolver = linkProvider;
-                    assemblyDocs.Load(xmlFile);
+            var referenceResolver = new ApiDocumentationReferenceResolver();
 
-                    if (assemblyDocs.AssemblyName == item.Model.AssemblyName)
-                        item.Model.LoadDocumentation(assemblyDocs);
-                }
-            }
+            Parallel.ForEach(product.Assemblies, assembly => referenceResolver.AddAssembly(assembly, ApiRootUrl, false));
+            product.LoadDocumentation(referenceResolver);
+
+            Console.WriteLine("Documentation loaded");
 
             // Create API documentation
+            var build = new DocumentationBuilder(product, referenceResolver);
+            build.DocsDirectory = Docs;
+            build.RootUrl = RootUrl;
+            build.MenuFilterFileName = MenuFilterFileName;
+
             Console.WriteLine("Creating documentation ...");
-
             using (var container = containerCreator())
-            {
-                var builder = new DocumentationBuilder();
+                build.BuildDocumentation(container, SearchIndexOutput);
 
-                // Create Index
-                {
-                    var indexDocument = new MarkdownDocument();
-                    var list = indexDocument.AddList();
-                    list.AddElement(MarkdownSyntax.Link("Summary", ApiRootUrl));
-
-                    var namespaces = assemblies.SelectMany(x => x.Model.Types).GroupBy(x => x.Namespace).OrderBy(x => x.Key);
-                    foreach (var ns in namespaces)
-                    {
-                        var types = ns.OrderBy(x => x.Name.EndsWith("EventArgs"))
-                            .ThenBy(x => x.Name.EndsWith("Exception"))
-                            .ThenBy(x => x.Name);
-
-                        indexDocument.AddHeader(6, ns.Key);
-                        list = indexDocument.AddList();
-
-                        foreach (var type in types)
-                        {
-                            var name = type.GetFriendlyName();
-                            name = ToWbrWrapName(name);
-                            var link = linkProvider.Resolve(null, type.GetDocsSignature(), false);
-
-                            list.AddElement(MarkdownSyntax.Link(name, link));
-                        }
-                    }
-
-                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(indexDocument.ToString())))
-                        container.WriteFileAsync("_index.md", ms).Wait();
-                }
-
-                // Create Summary
-                {
-                    var summaryDocument = new MarkdownDocument();
-
-                    summaryDocument.AddHeader(1, "API Summary");
-                    summaryDocument.AddHeader(2, "Important Classes");
-
-                    var list = summaryDocument.AddList();
-
-                    var types = assemblies.SelectMany(x => x.Model.Types)
-                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception") && (x.Kind == TypeKind.Class || x.Kind == TypeKind.Interface))
-                        .OrderBy(x => x.Name);
-                    foreach (var type in types)
-                    {
-                        var name = type.GetFriendlyName();
-                        name = ToWbrWrapName(name);
-                        var link = linkProvider.Resolve(null, type.GetDocsSignature(), false);
-
-                        list.AddElement(MarkdownSyntax.Link(name, link));
-                    }
-
-                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(summaryDocument.ToString())))
-                        container.WriteFileAsync("_summary.md", ms).Wait();
-                }
-
-                // Types
-                foreach (var assembly in assemblies)
-                    foreach (var type in assembly.Model.Types)
-                    {
-                        var document = new MarkdownDocument();
-                        builder.WriteTypeDoc(document, type);
-
-                        var fileName = DocumentationReferenceResolver.CorrectMemberUrlName(type.GetDocsSignatureString().Substring(2)) + ".md";
-                        var fileContent = document.ToString();
-
-                        using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(fileContent)))
-                            container.WriteFileAsync(fileName, ms).Wait();
-                    }
-            }
-
-            // Create search index
-            Console.WriteLine("Creating search index ...");
-
-            using (var searchIndex = new SearchIndexBuilder(SearchIndexOutput))
-            {
-                foreach (var assembly in assemblies)
-                    foreach (var type in assembly.Model.Types)
-                    {
-                        var url = linkProvider.Resolve(null, type.GetDocsSignature(), false);
-                        searchIndex.Index(url, DocumentationBuilder.GetTypeTitle(type), ToPlainText(DocumentationBuilder.GetTypeText(type)));
-
-
-                        foreach (var member in type.GetMembers())
-                        {
-                            url = linkProvider.Resolve(null, member.GetDocsSignature(), false);
-                            searchIndex.Index(url, DocumentationBuilder.GetMemberTitle(member), ToPlainText(DocumentationBuilder.GetMemberText(member)));
-                        }
-                    }
-            }
-        }
-
-        private string ToWbrWrapName(string name)
-        {
-            var sb = new StringBuilder(name.Length * 2);
-
-            for (var i = 0; i < name.Length; i++)
-            {
-                if (i > 0 && char.IsUpper(name[i]) && !char.IsUpper(name[i - 1]))
-                    sb.Append("<wbr>");
-
-                sb.Append(name[i]);
-            }
-
-            return sb.ToString();
-        }
-        private string ToPlainText(string text)
-        {
-            return Markdig.Markdown.ToPlainText(text);
+            Console.WriteLine("Done.");
         }
     }
 }

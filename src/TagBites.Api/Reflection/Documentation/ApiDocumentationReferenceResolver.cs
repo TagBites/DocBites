@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 namespace TagBites.Reflection
 {
-    public class DocumentationReferenceResolver : IDocumentationReferenceResolver
+    public class ApiDocumentationReferenceResolver : IApiDocumentationReferenceResolver
     {
         private string _defaultApiUrlRoot = "https://docs.microsoft.com/dotnet/api/";
         private readonly List<AssemblyItem> _items = new List<AssemblyItem>();
@@ -17,7 +16,7 @@ namespace TagBites.Reflection
         }
 
 
-        public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName)
+        public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
         {
             // TODO
             // Dictionary<TKey,TValue>.ICollection<KeyValuePair<TKey,TValue>>.Contains(KeyValuePair<TKey,TValue>) Method 
@@ -26,7 +25,11 @@ namespace TagBites.Reflection
             if (string.IsNullOrEmpty(reference.FullTypeName))
                 return null;
 
+            // ReSharper disable once InconsistentlySynchronizedField
             var item = _items.FirstOrDefault(x => x.Types.Contains(reference.FullTypeName));
+            if (item == null && !returnDefaultAddress)
+                return null;
+
             var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
             var membersInSeparateAddress = item?.MembersInSeparateAddress ?? false;
 
@@ -38,7 +41,7 @@ namespace TagBites.Reflection
             if (!withName)
                 return url;
 
-            var name = reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
+            var name = reference.GetMinimalInvokable(declaringMember, true).Replace(",", ", ");
             return $"[{name}]({url})";
         }
 
@@ -50,7 +53,9 @@ namespace TagBites.Reflection
             apiUrlRoot = CorrectUrlRoot(apiUrlRoot, nameof(apiUrlRoot));
 
             var item = new AssemblyItem(assembly, apiUrlRoot, membersInSeparateAddress);
-            _items.Add(item);
+
+            lock (_items)
+                _items.Add(item);
         }
 
         private static string CorrectUrlRoot(string urlRoot, string argumentName)

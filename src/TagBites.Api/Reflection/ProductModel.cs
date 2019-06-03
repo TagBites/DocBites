@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace TagBites.Reflection
 {
@@ -11,6 +14,23 @@ namespace TagBites.Reflection
         public AssemblyModel MainAssembly { get; set; }
         public IList<AssemblyModel> Assemblies { get; } = new List<AssemblyModel>();
 
+
+        public void LoadDocumentation(ApiDocumentationReferenceResolver referenceResolver)
+        {
+            Parallel.ForEach(Assemblies, item =>
+            {
+                var xmlFile = Path.ChangeExtension(item.AssemblyPath, ".xml");
+                if (File.Exists(xmlFile))
+                {
+                    var assemblyDocs = new AssemblyDocumentation();
+                    assemblyDocs.ReferenceResolver = referenceResolver;
+                    assemblyDocs.Load(xmlFile);
+
+                    if (assemblyDocs.AssemblyName == item.AssemblyName)
+                        item.LoadDocumentation(assemblyDocs);
+                }
+            });
+        }
 
         public TypeModel GetType(string typeSignature) => GetTypes().FirstOrDefault(x => x.Signature == typeSignature);
 

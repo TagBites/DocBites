@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Mono.Cecil;
 
 namespace TagBites.Reflection
@@ -17,7 +19,9 @@ namespace TagBites.Reflection
             if (fileName == null)
                 throw new ArgumentNullException(nameof(fileName));
 
-            return Analyze(AssemblyDefinition.ReadAssembly(fileName));
+            var assembly = Analyze(AssemblyDefinition.ReadAssembly(fileName));
+            assembly.AssemblyPath = fileName;
+            return assembly;
         }
         public AssemblyModel Analyze(Stream stream)
         {
@@ -423,6 +427,31 @@ namespace TagBites.Reflection
             }
 
             return $"{definition.FullName}";
+        }
+
+        internal static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources)
+        {
+            var assemblies = new List<AssemblyModel>();
+            var analyzer = new AssemblyAnalyzer();
+
+            var allFiles = sources.SelectMany(input =>
+            {
+                return input.Contains("*")
+                    ? Directory.GetFiles(Path.GetDirectoryName(input) ?? "/", Path.GetFileName(input))
+                    : new[] { input };
+            }).ToList();
+
+            Parallel.ForEach(allFiles, file =>
+            {
+                var assembly = analyzer.Analyze(file);
+
+                lock (assemblies)
+                    assemblies.Add(assembly);
+
+                Console.WriteLine("Done {0} (loaded types: {1})", assembly.AssemblyName, assembly.Types.Count);
+            });
+
+            return assemblies;
         }
     }
 }

@@ -1,114 +1,345 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using TagBites.Indexes;
+using TagBites.IO;
 using TagBites.Markdown;
 using TagBites.Reflection;
-using static TagBites.Markdown.MarkdownSyntax;
 
 namespace TagBites.Api.Docs
 {
     public class DocumentationBuilder
     {
-        private bool HideInternalAccess { get; } = true;
-        public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
+        private readonly Dictionary<string, (string Title, string Url)> _xrefs = new Dictionary<string, (string Title, string Url)>();
 
+        protected ProductModel Product { get; }
+        protected IApiDocumentationReferenceResolver ApiReferenceResolver { get; }
 
-        public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
+        public string DocsDirectory { get; set; }
+        public string MenuFilterFileName { get; set; }
+
+        public string RootUrl { get; set; }
+        protected string ApiRootUrl => (RootUrl?.Replace("\\", "/").TrimEnd('/') ?? "") + "/api";
+        protected string DocsRootUrl => (RootUrl?.Replace("\\", "/").TrimEnd('/') ?? "") + "/docs";
+
+        public DocumentationBuilder(ProductModel product, IApiDocumentationReferenceResolver apiReferenceResolver)
         {
-            document.AddHeader(1, type.GetFriendlyName(Language));
-            document.AddParagraph($"Namespace: {Bold(type.GetFriendlyNamespace(true, Language))}  \nAssembly: {Bold(type.Assembly.Name)} ");
-
-            if (!string.IsNullOrEmpty(type.Summary))
-                document.AddParagraph(type.Summary);
-            document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
-
-            WriteMembers(document, "Constructors", type.GetConstructors().ToList());
-            WriteMembers(document, "Fields", type.Fields);
-            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
-            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
-            WriteMembers(document, "Methods", type.GetNamedMethods().ToList());
-            WriteMembers(document, "Events", type.Events);
+            Product = product ?? throw new ArgumentNullException(nameof(product));
+            ApiReferenceResolver = apiReferenceResolver ?? throw new ArgumentNullException(nameof(apiReferenceResolver));
         }
-        private void WriteMembers<T>(MarkdownDocument document, string name, IList<T> members) where T : MemberModel
+
+
+        public void BuildDocumentation(IFileSystemContainer container, string searchIndexOutput)
         {
-            if (members.Count == 0)
+            var searchIndex = !string.IsNullOrWhiteSpace(searchIndexOutput)
+                ? new SearchIndexBuilder(searchIndexOutput)
+                : null;
+
+            try
+            {
+                // Docs
+                if (!string.IsNullOrEmpty(DocsDirectory) && Directory.Exists(DocsDirectory))
+                {
+                    DocsDirectory = Path.GetFullPath(DocsDirectory);
+                    BuildDocsFiles(container, searchIndex);
+                }
+
+                // Create Index
+                var includes = !string.IsNullOrEmpty(MenuFilterFileName) && File.Exists(MenuFilterFileName)
+                    ? new HashSet<string>(File.ReadLines(MenuFilterFileName).Select(x => x.Trim()))
+                    : null;
+
+                {
+                    var indexDocument = new MarkdownDocument();
+                    var list = indexDocument.AddList();
+                    list.AddElement(MarkdownSyntax.Link("Summary", ApiRootUrl));
+
+                    var namespaces = Product.Assemblies.SelectMany(x => x.Types).GroupBy(x => x.Namespace).OrderBy(x => x.Key);
+                    foreach (var ns in namespaces)
+                    {
+                        var types = ns.Where(x => includes == null || includes.Contains(x.FullName))
+                            .OrderBy(x => x.Name.EndsWith("EventArgs"))
+                            .ThenBy(x => x.Name.EndsWith("Exception"))
+                            .ThenBy(x => x.Name)
+                            .ToList();
+
+                        if (types.Count == 0)
+                            continue;
+
+                        indexDocument.AddHeader(6, ns.Key);
+                        list = indexDocument.AddList();
+
+                        foreach (var type in types)
+                        {
+                            var name = type.GetFriendlyName();
+                            name = ToWbrWrapName(name);
+                            var link = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
+
+                            list.AddElement(MarkdownSyntax.Link(name, link));
+                        }
+                    }
+
+                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(indexDocument.ToString())))
+                        container.WriteFileAsync("api/_sidebar.md", ms).Wait();
+                }
+
+                // Create Summary
+                {
+                    var summaryDocument = new MarkdownDocument();
+
+                    summaryDocument.AddHeader(1, "API Summary");
+                    summaryDocument.AddHeader(2, "Important Classes");
+
+                    var list = summaryDocument.AddList();
+
+                    var types = Product.Assemblies.SelectMany(x => x.Types)
+                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception") && (x.Kind == TypeKind.Class || x.Kind == TypeKind.Interface))
+                        .Where(x => includes == null || includes.Contains(x.FullName))
+                        .OrderBy(x => x.Name);
+                    foreach (var type in types)
+                    {
+                        var name = type.GetFriendlyName();
+                        name = ToWbrWrapName(name);
+                        var link = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
+
+                        list.AddElement(MarkdownSyntax.Link(name, link));
+                    }
+
+                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(summaryDocument.ToString())))
+                        container.WriteFileAsync("api/_summary.md", ms).Wait();
+                }
+
+                // Types
+                var builder = new TypeDocumentationBuilder();
+
+                foreach (var assembly in Product.Assemblies)
+                    foreach (var type in assembly.Types)
+                    {
+                        var document = new MarkdownDocument();
+                        builder.WriteTypeDoc(document, type);
+
+                        var fileName = ApiDocumentationReferenceResolver.CorrectMemberUrlName(type.GetDocsSignatureString().Substring(2)) + ".md";
+                        var fileContent = document.ToString();
+                        fileContent = ReplaceXrefs(fileContent);
+
+                        using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(fileContent)))
+                            container.WriteFileAsync("api/" + fileName, ms).Wait();
+
+                        // Search
+                        if (searchIndex != null)
+                        {
+                            var url = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
+                            searchIndex.Index(url, TypeDocumentationBuilder.GetTypeTitle(type), ToPlainText(TypeDocumentationBuilder.GetTypeText(type)));
+
+                            foreach (var member in type.GetMembers())
+                            {
+                                url = ApiReferenceResolver.Resolve(null, member.GetDocsSignature(), false);
+                                searchIndex.Index(url, TypeDocumentationBuilder.GetMemberTitle(member), ToPlainText(TypeDocumentationBuilder.GetMemberText(member)));
+                            }
+                        }
+                    }
+            }
+            finally
+            {
+                searchIndex?.Dispose();
+            }
+        }
+
+        private void BuildDocsFiles(IFileSystemContainer container, SearchIndexBuilder searchIndex)
+        {
+            DocsDirectory = DocsDirectory.ToLower();
+
+            // Parse
+            var markdownParser = new MarkdownDocumentParser();
+            var docsFiles = Directory.GetFiles(DocsDirectory, "*.md", SearchOption.AllDirectories).Select(x => x.ToLower()).ToArray();
+            var files = new List<(string LocalPath, string ContainerPath, string Url, string Title, string Text)>();
+
+            foreach (var file in docsFiles)
+            {
+                var text = File.ReadAllText(file);
+                var header = markdownParser.ExtractHeader(ref text);
+
+                var title = header.Title ?? GetDisplayName(file);
+                var url = GetPath(DocsRootUrl, GetRelativePath(DocsDirectory, Path.ChangeExtension(file, null)));
+
+                if (!string.IsNullOrEmpty(header.Uid))
+                {
+                    if (!_xrefs.ContainsKey(header.Uid))
+                        _xrefs.Add(header.Uid, (title, url));
+                    else
+                        Console.WriteLine("Error: duplicated uid \"{0}\".", header.Uid);
+                }
+
+                var containerPath = GetPath("docs", GetRelativePath(DocsDirectory, file));
+                files.Add((file, containerPath, url, title, text));
+            }
+
+            // Write
+            foreach (var (_, containerPath, url, title, text) in files)
+            {
+                var text2 = ReplaceXrefs(text);
+
+                using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(text2)))
+                    container.WriteFileAsync(containerPath, ms).Wait();
+
+                if (searchIndex != null)
+                {
+                    var context = ToPlainText(text2);
+                    searchIndex.Index(url, title, context);
+                }
+            }
+
+            // Index
+            var map = files.ToDictionary(x => x.LocalPath, x => x.Title);
+
+            var indexDocument = new MarkdownDocument();
+            var list = indexDocument.AddList();
+
+            ResolveDocsDirectory(map, list, DocsDirectory, true);
+
+            using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(indexDocument.ToString())))
+                container.WriteFileAsync("docs/_sidebar.md", ms).Wait();
+        }
+        private void ResolveDocsDirectory(IDictionary<string, string> files, MarkdownList list, string directory, bool isRoot)
+        {
+            if (!files.Any(x => x.Key.StartsWith(directory + "\\")))
                 return;
 
-            document.WithHeader(2, name);
-
-            //var table = document.AddTable();
-
-            foreach (var member in members)
+            if (!isRoot)
             {
-                document.WithHeader(3, member.GetFriendlyName(), DocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
+                var path = Path.Combine(directory, "readme.md");
+                var text = files.Any(x => x.Key.Equals(path, StringComparison.CurrentCultureIgnoreCase))
+                    ? MarkdownSyntax.Link(GetDisplayName(directory), GetPath(DocsRootUrl, GetRelativePath(DocsDirectory, Path.ChangeExtension(path, null))))
+                    : GetDisplayName(directory);
+                text = MarkdownSyntax.Bold(text);
 
-                if (!string.IsNullOrEmpty(member.Summary))
-                    document.AddParagraph(member.Summary);
+                list = list.AddElement(text).AddList();
+            }
 
-                document.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
+            foreach (var childDirectory in Directory.GetDirectories(directory).Select(x => x.ToLower()))
+                ResolveDocsDirectory(files, list, childDirectory, false);
 
-                if (member is MethodModel m)
+            var localFiles = files.Where(x => Path.GetDirectoryName(x.Key) == directory);
+            foreach (var file in localFiles)
+                if (Path.GetFileName(file.Key) != "readme.md")
+                    list.AddElement(MarkdownSyntax.Link(file.Value, GetPath(DocsRootUrl, GetRelativePath(DocsDirectory, Path.ChangeExtension(file.Key, null)))));
+        }
+        private string ReplaceXrefs(string text)
+        {
+            const string xref = "](xref:";
+
+            StringBuilder sb = null;
+
+            var position = 0;
+            var i = 0;
+
+            while (true)
+            {
+                var next = text.IndexOfWithSingleQuotesIgnore(xref, i);
+                if (next < 0)
+                    break;
+
+                if (next > i)
                 {
-                    if (m.Parameters.Count > 0)
+                    var nameStartIndex = text.LastIndexOf('[', next - 1, next - i);
+                    if (nameStartIndex >= i && text.IndexOf('\n', nameStartIndex + 1, next - nameStartIndex - 1) < 0)
                     {
-                        document.WithHeader(4, "Parameters");
+                        var uidEndIndex = text.IndexOf(')', next + xref.Length);
+                        if (uidEndIndex > 0 && text.IndexOf('\n', next + xref.Length, uidEndIndex - next - xref.Length) < 0)
+                        {
+                            var name = text.Substring(nameStartIndex + 1, next - nameStartIndex - 1);
+                            var uid = text.Substring(next + xref.Length, uidEndIndex - next - xref.Length);
+                            string link = null;
 
-                        var table = document.AddTable().WithHeaders("Type", "Name");
+                            if (sb == null)
+                                sb = new StringBuilder();
 
-                        foreach (var p in m.Parameters)
-                            table.WithRow(p.ParameterType.GetFriendlyName(), p.Name, p.Summary);
+                            if (_xrefs.TryGetValue(uid, out var docsItem))
+                                link = $"[{(string.IsNullOrEmpty(name) ? docsItem.Title : name)}]({docsItem.Url})";
+                            else
+                            {
+                                foreach (var c in " FPTEM")
+                                    if (AssemblyDocumentationMemberSignature.TryParse(c == ' ' ? uid : $"{c}:{uid}", out var signature))
+                                    {
+                                        link = ApiReferenceResolver.Resolve(null, signature, string.IsNullOrEmpty(name), false);
+                                        if (link != null)
+                                            break;
+                                    }
+
+                                if (link == null && AssemblyDocumentationMemberSignature.TryParse($"T:{uid}", out var signature2))
+                                    link = ApiReferenceResolver.Resolve(null, signature2, string.IsNullOrEmpty(name), true);
+                            }
+
+                            if (link == null)
+                                link = $"Unknown uid ({uid})";
+
+                            sb.Append(text, position, nameStartIndex - position);
+                            sb.Append(link);
+
+                            position = uidEndIndex + 1;
+                            i = position;
+                            continue;
+                        }
                     }
                 }
+
+                i = next + xref.Length;
             }
-        }
 
-        public static string GetTypeTitle(TypeModel member)
-        {
-            return member.GetFriendlyName();
-        }
-        public static string GetTypeText(TypeModel member)
-        {
-            var sb = new StringBuilder();
-
-            if (!string.IsNullOrEmpty(member.Summary))
-                sb.Append(member.Summary);
-
-            return sb.ToString();
-        }
-
-        public static string GetMemberTitle(MemberModel member)
-        {
-            var name = member.GetFriendlyName(FriendlyNameOptions.Normal);
-            var idx = name.IndexOf('(');
-
-            return member.DeclaringType.GetFriendlyName() + "." + (idx < 0 ? name : name.Substring(0, idx));
-        }
-        public static string GetMemberText(MemberModel member)
-        {
-            var sb = new StringBuilder();
-
-            if (!string.IsNullOrEmpty(member.Summary))
-                sb.Append(member.Summary);
-
-            if (member is MethodModel m && m.Parameters.Count > 0 && m.Parameters.Any(x => !string.IsNullOrEmpty(x.Summary)))
+            if (sb != null)
             {
-                if (sb.Length > 0)
-                    sb.Append(' ');
+                sb.Append(text, position, text.Length - position);
+                return sb.ToString();
+            }
 
-                sb.Append("Parameters: ");
+            return text;
+        }
 
-                for (var i = 0; i < m.Parameters.Count; i++)
-                {
-                    if (i > 0)
-                        sb.Append("; ");
+        private string GetRelativePath(string root, string fileName)
+        {
+            var pathUri = new Uri(fileName);
 
-                    var p = m.Parameters[i];
-                    sb.AppendFormat("{0} - {1}", p.Name, p.Summary);
-                }
+            // Folders must end in a slash
+            if (!root.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                root += Path.DirectorySeparatorChar;
+
+            var folderUri = new Uri(root);
+            return Uri.UnescapeDataString(folderUri.MakeRelativeUri(pathUri).ToString());
+        }
+        private string GetPath(string root, string fileName)
+        {
+            return Path.Combine(root, fileName).Replace("\\", "/");
+        }
+        private string GetDisplayName(string fileName)
+        {
+            // ReSharper disable once PossibleNullReferenceException
+            var title = Path.GetFileNameWithoutExtension(fileName).Replace("-", " ");
+
+            if (!char.IsLower(title[0]))
+                return title;
+
+            return title.Substring(0, 1).ToUpper() + title.Substring(1);
+        }
+
+        private string ToWbrWrapName(string name)
+        {
+            var sb = new StringBuilder(name.Length * 2);
+
+            for (var i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]) && !char.IsUpper(name[i - 1]))
+                    sb.Append("<wbr>");
+
+                sb.Append(name[i]);
             }
 
             return sb.ToString();
+        }
+        private string ToPlainText(string text)
+        {
+            return Markdig.Markdown.ToPlainText(text);
         }
     }
 }

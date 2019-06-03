@@ -166,14 +166,14 @@ namespace TagBites.Reflection
         }
 
 
-        public string GetMinimalInvokable(AssemblyDocumentationMemberSignature context)
+        public string GetMinimalInvokable(AssemblyDocumentationMemberSignature context, bool ignoreNamespace = false)
         {
             if (context != null)
             {
                 if (context.FullTypeName == FullTypeName)
                     return FullInvokableMemberName + (InvokableParameters ?? string.Empty);
 
-                if (context.Namespace == Namespace)
+                if (ignoreNamespace || context.Namespace == Namespace)
                     return FullInvokableMemberName + (InvokableParameters ?? string.Empty);
             }
 

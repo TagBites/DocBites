@@ -10,7 +10,7 @@ namespace TagBites.Reflection
     {
         private readonly Dictionary<string, AssemblyDocumentationMember> _members = new Dictionary<string, AssemblyDocumentationMember>();
 
-        public IDocumentationReferenceResolver ReferenceResolver { get; set; }
+        public IApiDocumentationReferenceResolver ReferenceResolver { get; set; }
 
         public string AssemblyName { get; private set; }
         public ICollection<AssemblyDocumentationMember> Members => _members.Values;
@@ -84,6 +84,5 @@ namespace TagBites.Reflection
 
         public AssemblyDocumentationMember GetMember(AssemblyDocumentationMemberKind kind, string memberFullName) => GetMember((char)kind + ":" + memberFullName);
         public AssemblyDocumentationMember GetMember(string memberDocsSignature) => _members.TryGetValue(memberDocsSignature, out var member) ? member : null;
-
     }
 }

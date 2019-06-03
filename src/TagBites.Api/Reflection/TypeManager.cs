@@ -59,33 +59,43 @@ namespace TagBites.Reflection
             var sb = new StringBuilder();
 
             // Pointer
+            TypeReference old;
             var suffix = string.Empty;
-            if (type.IsPointer)
+
+            do
             {
-                suffix += "*";
-                type = ((PointerType)type).ElementType;
-            }
-            if (type.IsByReference)
-            {
-                suffix += "&";
-                type = ((ByReferenceType)type).ElementType;
-            }
-            if (type.IsArray)
-            {
-                var at = (ArrayType)type;
-                suffix += "[";
-                for (var i = 0; i < at.Dimensions.Count; i++)
+                old = type;
+
+                if (type.IsOptionalModifier || type.IsRequiredModifier)
+                    type = type.GetElementType();
+
+                if (type.IsPointer)
                 {
-                    if (i > 0)
-                        suffix += ",";
-                    if (at.Dimensions[i].LowerBound.HasValue && (at.Dimensions[i].LowerBound.Value != 0 || at.Dimensions[i].UpperBound.HasValue))
-                        suffix += at.Dimensions[i].LowerBound.Value + "...";
-                    if (at.Dimensions[i].UpperBound.HasValue)
-                        suffix += at.Dimensions[i].UpperBound.Value;
+                    suffix += "*";
+                    type = ((PointerType)type).ElementType;
                 }
-                suffix += "]";
-                type = at.ElementType;
-            }
+                if (type.IsByReference)
+                {
+                    suffix += "&";
+                    type = ((ByReferenceType)type).ElementType;
+                }
+                if (type.IsArray)
+                {
+                    var at = (ArrayType)type;
+                    suffix += "[";
+                    for (var i = 0; i < at.Dimensions.Count; i++)
+                    {
+                        if (i > 0)
+                            suffix += ",";
+                        if (at.Dimensions[i].LowerBound.HasValue && (at.Dimensions[i].LowerBound.Value != 0 || at.Dimensions[i].UpperBound.HasValue))
+                            suffix += at.Dimensions[i].LowerBound.Value + "...";
+                        if (at.Dimensions[i].UpperBound.HasValue)
+                            suffix += at.Dimensions[i].UpperBound.Value;
+                    }
+                    suffix += "]";
+                    type = at.ElementType;
+                }
+            } while (old != type);
 
             // Parameter
             if (type.IsGenericParameter)
@@ -299,6 +309,9 @@ namespace TagBites.Reflection
                     genericParameterPosition = int.Parse(name.Substring(idx));
                     name = name.Substring(0, idx);
                 }
+
+                if (name.EndsWith(")"))
+                    ;
 
                 // Is generic
                 if (isGenericParameter)

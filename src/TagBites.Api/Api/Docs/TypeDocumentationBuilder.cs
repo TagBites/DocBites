@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using TagBites.Markdown;
+using TagBites.Reflection;
+using static TagBites.Markdown.MarkdownSyntax;
+
+namespace TagBites.Api.Docs
+{
+    public class TypeDocumentationBuilder
+    {
+        private bool HideInternalAccess { get; } = true;
+        public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
+
+
+        public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
+        {
+            document.AddHeader(1, EscapeHtml(type.GetFriendlyName(Language)));
+            document.AddParagraph($"Namespace: {Bold(type.GetFriendlyNamespace(true, Language))}  \nAssembly: {Bold(type.Assembly.Name)} ");
+
+            if (!string.IsNullOrEmpty(type.Summary))
+                document.AddParagraph(EscapeHtml(type.Summary));
+            document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
+
+            WriteMembers(document, "Constructors", type.GetConstructors().ToList());
+            WriteMembers(document, "Fields", type.Fields);
+            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
+            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
+            WriteMembers(document, "Methods", type.GetNamedMethods().ToList());
+            WriteMembers(document, "Events", type.Events);
+        }
+        private void WriteMembers<T>(MarkdownDocument document, string name, IList<T> members) where T : MemberModel
+        {
+            if (members.Count == 0)
+                return;
+
+            document.WithHeader(2, name);
+
+            //var table = document.AddTable();
+
+            foreach (var member in members)
+            {
+                document.WithHeader(3, EscapeHtml(member.GetFriendlyName()), ApiDocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
+
+                if (!string.IsNullOrEmpty(member.Summary))
+                    document.AddParagraph(EscapeHtml(member.Summary));
+
+                document.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
+
+                if (member is MethodModel m)
+                {
+                    if (m.Parameters.Count > 0)
+                    {
+                        document.WithHeader(4, "Parameters");
+
+                        var table = document.AddTable().WithHeaders("Type", "Name");
+
+                        foreach (var p in m.Parameters)
+                            table.WithRow(EscapeHtml(p.ParameterType.GetFriendlyName()), EscapeHtml(p.Name), EscapeHtml(p.Summary));
+                    }
+                }
+            }
+        }
+
+        public static string GetTypeTitle(TypeModel member)
+        {
+            return member.GetFriendlyName();
+        }
+        public static string GetTypeText(TypeModel member)
+        {
+            var sb = new StringBuilder();
+
+            if (!string.IsNullOrEmpty(member.Summary))
+                sb.Append(member.Summary);
+
+            return sb.ToString();
+        }
+
+        public static string GetMemberTitle(MemberModel member)
+        {
+            var name = member.GetFriendlyName(FriendlyNameOptions.Normal);
+            var idx = name.IndexOf('(');
+
+            return member.DeclaringType.GetFriendlyName() + "." + (idx < 0 ? name : name.Substring(0, idx));
+        }
+        public static string GetMemberText(MemberModel member)
+        {
+            var sb = new StringBuilder();
+
+            if (!string.IsNullOrEmpty(member.Summary))
+                sb.Append(member.Summary);
+
+            if (member is MethodModel m && m.Parameters.Count > 0 && m.Parameters.Any(x => !string.IsNullOrEmpty(x.Summary)))
+            {
+                if (sb.Length > 0)
+                    sb.Append(' ');
+
+                sb.Append("Parameters: ");
+
+                for (var i = 0; i < m.Parameters.Count; i++)
+                {
+                    if (i > 0)
+                        sb.Append("; ");
+
+                    var p = m.Parameters[i];
+                    sb.AppendFormat("{0} - {1}", p.Name, p.Summary);
+                }
+            }
+
+            return sb.ToString();
+        }
+    }
+}

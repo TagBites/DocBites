@@ -24,23 +24,14 @@ namespace TagBites.Markdown
         }
 
 
-        public void PushIndent()
-        {
-            var indent = 0;
-            for (var i = StringBuilder.Length - 1; i >= 0; i--)
-                if (StringBuilder[i] == '\n')
-                {
-                    indent = StringBuilder.Length - 1 - i;
-                    break;
-                }
-
-            m_indents.Push(indent);
-        }
+        public void PushIndent() => PushIndent(Indent + 1);
         public void PushIndent(int indent)
         {
             if (indent < 0)
                 throw new ArgumentOutOfRangeException(nameof(indent));
-            m_indents.Push(indent);
+
+            m_indents.Push(Indent);
+            Indent = indent;
         }
         public void PopIndent() => Indent = m_indents.Pop();
 
@@ -49,7 +40,10 @@ namespace TagBites.Markdown
             if (value == '\n')
                 AppendLine();
             else
+            {
+                AppendIndent();
                 StringBuilder.Append(value);
+            }
         }
         public void Append(string value)
         {
@@ -60,6 +54,7 @@ namespace TagBites.Markdown
                 if (i > 0)
                     AppendLine();
 
+                AppendIndent();
                 StringBuilder.Append(lines[i]);
             }
         }
@@ -72,6 +67,8 @@ namespace TagBites.Markdown
             }
             else
             {
+                AppendIndent();
+
                 for (var i = 0; i < count; i++)
                     StringBuilder.Append(value);
             }
@@ -79,10 +76,13 @@ namespace TagBites.Markdown
         public void AppendSpaces(int count) => Append(' ', count);
         public void AppendLine()
         {
-            for (var i = 0; i < Indent; i++)
-                StringBuilder.Append(' ');
-
             StringBuilder.Append("\n");
+        }
+        private void AppendIndent()
+        {
+            if (StringBuilder.Length == 0 || StringBuilder[StringBuilder.Length - 1] == '\n')
+                for (var i = 0; i < Indent * 4; i++)
+                    StringBuilder.Append(' ');
         }
 
         public override string ToString() => StringBuilder.ToString();

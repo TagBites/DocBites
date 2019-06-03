@@ -11,11 +11,10 @@ namespace TagBites.Markdown
         }
 
 
-        public MarkdownCheckListElement AddChildElement(bool isChecked, string text)
+        protected internal override void Resolve(MarkdownStringBuilder builder)
         {
-            var element = new MarkdownCheckListElement(isChecked, text);
-            AddCore(element);
-            return element;
+            builder.Append(IsChecked ? "[x] " : "[ ] ");
+            base.Resolve(builder);
         }
     }
 }
