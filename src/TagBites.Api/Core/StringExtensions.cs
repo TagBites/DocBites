@@ -4,7 +4,7 @@ namespace TagBites
 {
     internal static class StringExtensions
     {
-        public static int IndexOfWithSingleQuotesIgnore(this string value, string what, int startIndex = 0)
+        public static int IndexOfWithSingleBackquotesIgnore(this string value, string what, int startIndex = 0)
         {
             if (string.IsNullOrEmpty(what))
                 throw new ArgumentException("Value cannot be null or empty.", nameof(what));
@@ -16,7 +16,7 @@ namespace TagBites
             {
                 if (value[i] == '\\')
                     ++i; // TODO MT ?
-                else if (value[i] == '\'')
+                else if (value[i] == '`')
                     quotes = !quotes;
                 else if (!quotes)
                 {

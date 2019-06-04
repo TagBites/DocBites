@@ -491,6 +491,7 @@ namespace TagBites.Reflection
 
             throw new NotSupportedException();
         }
+        public static string GetDocsSignature(ITypeReferenceModel reference) => "T:" + GetDocsSignatureTypeReference(reference);
         private static string GetDocsSignatureType(TypeModel definition) => "T:" + GetDocsSignatureTypeReference(definition);
         private static string GetDocsSignatureEvent(EventModel definition) => $"E:{GetDocsSignatureTypeReference(definition.DeclaringType)}.{definition.Name}";
         private static string GetDocsSignatureField(FieldModel definition) => $"F:{GetDocsSignatureTypeReference(definition.DeclaringType)}.{definition.Name}";

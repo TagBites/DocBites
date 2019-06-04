@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using TagBites.Markdown;
@@ -11,7 +10,9 @@ namespace TagBites.Api.Docs
     public class TypeDocumentationBuilder
     {
         private bool HideInternalAccess { get; } = true;
+
         public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
+        public IApiDocumentationReferenceResolver ApiReferenceResolver { get; set; }
 
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
@@ -48,6 +49,10 @@ namespace TagBites.Api.Docs
 
                 document.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
 
+                var typeLink = GetTypeLink(member.ResultType);
+                if (!string.IsNullOrEmpty(typeLink))
+                    document.AddParagraph("Result Type: " + EscapeHtml(typeLink));
+
                 if (member is MethodModel m)
                 {
                     if (m.Parameters.Count > 0)
@@ -57,7 +62,10 @@ namespace TagBites.Api.Docs
                         var table = document.AddTable().WithHeaders("Type", "Name");
 
                         foreach (var p in m.Parameters)
-                            table.WithRow(EscapeHtml(p.ParameterType.GetFriendlyName()), EscapeHtml(p.Name), EscapeHtml(p.Summary));
+                        {
+                            typeLink = GetTypeLink(p.ParameterType);
+                            table.WithRow(EscapeHtml(typeLink), EscapeHtml(p.Name), EscapeHtml(p.Summary));
+                        }
                     }
                 }
             }
@@ -109,6 +117,28 @@ namespace TagBites.Api.Docs
             }
 
             return sb.ToString();
+        }
+
+        private string GetTypeLink(ITypeReferenceModel type)
+        {
+            var typeUrl = ApiReferenceResolver.GetUrl(type);
+            var name = type.GetFriendlyName();
+
+            var argumentIndex = name.IndexOf('<');
+            if (argumentIndex > 0)
+                name = name.Substring(0, argumentIndex);
+
+            var link = string.IsNullOrEmpty(typeUrl)
+                ? name
+                : Link(name, typeUrl);
+
+            if (type.Arguments.Count > 0)
+            {
+                var types = type.Arguments.Select(x => GetTypeLink(x));
+                link = link + "<" + string.Join(",", types) + ">";
+            }
+
+            return link;
         }
     }
 }

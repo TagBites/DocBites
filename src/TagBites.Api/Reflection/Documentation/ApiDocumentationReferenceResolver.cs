@@ -32,12 +32,13 @@ namespace TagBites.Reflection
 
             var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
             var membersInSeparateAddress = item?.MembersInSeparateAddress ?? false;
+            var replaceDots = urlRoot != DefaultApiUrlRoot;
 
             var url = reference.Kind == AssemblyDocumentationMemberKind.Type
-                ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}"
+                ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName, replaceDots)}"
                 : membersInSeparateAddress
-                    ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}#{CorrectMemberUrlName(reference.SignatureWithoutKind)}"
-                    : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{CorrectMemberUrlName(reference.SignatureWithoutKind)}";
+                    ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName, replaceDots)}#{CorrectMemberUrlName(reference.SignatureWithoutKind, replaceDots)}"
+                    : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName, replaceDots)}#{CorrectMemberUrlName(reference.SignatureWithoutKind, replaceDots)}";
             if (!withName)
                 return url;
 
@@ -69,7 +70,7 @@ namespace TagBites.Reflection
 
             return urlRoot;
         }
-        internal static string CorrectMemberUrlName(string memberName)
+        internal static string CorrectMemberUrlName(string memberName, bool replaceDots = true)
         {
             var text = memberName.ToArray();
 
@@ -78,7 +79,7 @@ namespace TagBites.Reflection
                 var c = text[i];
                 if (c == '`')
                     c = '-';
-                else if (!char.IsLetterOrDigit(c))
+                else if (!char.IsLetterOrDigit(c) && (replaceDots || c != '.'))
                     c = '_';
 
                 text[i] = c;

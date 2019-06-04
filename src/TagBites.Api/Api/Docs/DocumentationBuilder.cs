@@ -113,6 +113,7 @@ namespace TagBites.Api.Docs
 
                 // Types
                 var builder = new TypeDocumentationBuilder();
+                builder.ApiReferenceResolver = ApiReferenceResolver;
 
                 foreach (var assembly in Product.Assemblies)
                     foreach (var type in assembly.Types)
@@ -237,7 +238,7 @@ namespace TagBites.Api.Docs
 
             while (true)
             {
-                var next = text.IndexOfWithSingleQuotesIgnore(xref, i);
+                var next = text.IndexOfWithSingleBackquotesIgnore(xref, i);
                 if (next < 0)
                     break;
 
@@ -270,6 +271,9 @@ namespace TagBites.Api.Docs
 
                                 if (link == null && AssemblyDocumentationMemberSignature.TryParse($"T:{uid}", out var signature2))
                                     link = ApiReferenceResolver.Resolve(null, signature2, string.IsNullOrEmpty(name), true);
+
+                                if (link != null && !string.IsNullOrEmpty(name))
+                                    link = $"[{name}]({link})";
                             }
 
                             if (link == null)
@@ -316,6 +320,9 @@ namespace TagBites.Api.Docs
         {
             // ReSharper disable once PossibleNullReferenceException
             var title = Path.GetFileNameWithoutExtension(fileName).Replace("-", " ");
+
+            if (title.Length <= 3)
+                return title.ToUpper();
 
             if (!char.IsLower(title[0]))
                 return title;
