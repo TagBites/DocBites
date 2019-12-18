@@ -21,7 +21,6 @@ namespace TagBites.Api.Cli
         [Option('i', "input", HelpText = "List of assemblies or directories")]
         public IEnumerable<string> Input { get; set; }
 
-        [Required]
         [Option('d', "docs", HelpText = "Docs directory")]
         public string Docs { get; set; }
 
