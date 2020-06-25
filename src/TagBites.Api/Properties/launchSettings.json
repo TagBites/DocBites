@@ -2,7 +2,7 @@
   "profiles": {
     "TagBites.Api": {
       "commandName": "Project",
-      "commandLineArgs": "docs -c zip -o \"../master.zip\" -s \"../master.sidx\" -u \"/master/\" -d \"D:/Projects/Vendo/Master/docs\" -f \"../master.txt\" -i \"D:\\Projects\\Vendo\\Master\\Release\\Amag.*.dll\" \"D:\\Projects\\Vendo\\Master\\Release\\Amag.App.exe\" "
+      "commandLineArgs": "docs -o \"TagBites.WinSchedulers.zip\" -s \"TagBites.WinSchedulers.sidx\" -c zip -u \"/winschedulers/api/\" -i \"D:\\Projects\\TagBites\\TagBites.WinSchedulers\\bin\\Release\\net45\\TagBites.WinSchedulers.dll\" "
     }
   }
 }
