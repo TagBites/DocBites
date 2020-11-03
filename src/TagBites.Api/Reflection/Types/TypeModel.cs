@@ -11,7 +11,19 @@ namespace TagBites.Reflection
         public bool IsStatic => IsAbstract && IsSealed;
 
         public AssemblyReferenceModel Assembly { get; set; }
-        public string FullName => string.IsNullOrEmpty(Namespace) ? Name : $"{Namespace}.{Name}";
+        public string FullName
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Namespace))
+                    return $"{Namespace}.{Name}";
+
+                if (DeclaringType is TypeModel t)
+                    return $"{t.FullName}.{Name}";
+
+                return Name;
+            }
+        }
         public string Namespace { get; internal set; }
         public IList<GenericParameterTypeModel> GenericParameters { get; } = new List<GenericParameterTypeModel>();
 

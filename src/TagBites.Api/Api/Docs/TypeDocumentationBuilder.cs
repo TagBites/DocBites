@@ -121,6 +121,10 @@ namespace TagBites.Api.Docs
 
         private string GetTypeLink(ITypeReferenceModel type)
         {
+            var isNullable = type.IsSystemNullable();
+            if (isNullable)
+                type = type.Arguments[0];
+
             var typeUrl = ApiReferenceResolver.GetUrl(type);
             var name = type.GetFriendlyName();
 
@@ -137,6 +141,9 @@ namespace TagBites.Api.Docs
                 var types = type.Arguments.Select(x => GetTypeLink(x));
                 link = link + "<" + string.Join(",", types) + ">";
             }
+
+            if (isNullable)
+                link += "?";
 
             return link;
         }

@@ -1,8 +1,0 @@
-{
-  "profiles": {
-    "TagBites.Api": {
-      "commandName": "Project",
-      "commandLineArgs": "docs -o \"TagBites.WinSchedulers.zip\" -s \"TagBites.WinSchedulers.sidx\" -c zip -u \"/winschedulers/api/\" -i \"D:\\Projects\\TagBites\\TagBites.WinSchedulers\\bin\\Release\\net45\\TagBites.WinSchedulers.dll\" "
-    }
-  }
-}

@@ -528,6 +528,9 @@ namespace TagBites.Reflection
                 {
                     var at = (ArrayTypeReferenceModel)sd;
                     var array = "[" + string.Join(",", at.Dimensions.Select(x => $"{x.From}:{x.To}")) + "]";
+                    if (array == "[0:]")
+                        array = "[]";
+
                     return GetDocsSignatureTypeReference(sd.Element, isParameter) + array;
                 }
 
