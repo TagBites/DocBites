@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <Version>1.0.0.1</Version>
+    <AssemblyVersion>1.0.0.1</AssemblyVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TagBites.Api.Tests.Assembly\TagBites.Api.Tests.Assembly.csproj" />
+  </ItemGroup>
+
+  <!-- The assembly version is part of the expected signatures in tests, git based versioning must not override it. -->
+  <Target Name="PinTestAssemblyVersion" AfterTargets="VersionFromGit">
+    <PropertyGroup>
+      <Version>1.0.0.1</Version>
+      <AssemblyVersion>1.0.0.1</AssemblyVersion>
+      <FileVersion>1.0.0.1</FileVersion>
+      <InformationalVersion>1.0.0.1</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+
+</Project>

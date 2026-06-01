@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace TestAssembly
+namespace TagBites.Api.Tests.Assembly
 {
     /// <summary>
     /// public unsafe class PointersClass

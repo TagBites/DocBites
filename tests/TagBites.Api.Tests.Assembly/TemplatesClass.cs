@@ -1,6 +1,6 @@
 using System;
 
-namespace TestAssembly
+namespace TagBites.Api.Tests.Assembly
 {
     /// <summary>
     /// public class TemplatesClass&lt;TP1, TP2&gt;

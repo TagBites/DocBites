@@ -3,6 +3,10 @@
         <VersionPrefix>1.0.1</VersionPrefix>
         <VersionSuffix></VersionSuffix>
         <VersionDate>2020-11-03</VersionDate>
+
+        <!-- The repository has no version tags, the release version comes from this file. -->
+        <MinVerVersionOverride Condition=" '$(VersionSuffix)' == '' ">$(VersionPrefix)</MinVerVersionOverride>
+        <MinVerVersionOverride Condition=" '$(VersionSuffix)' != '' ">$(VersionPrefix)-$(VersionSuffix)</MinVerVersionOverride>
     </PropertyGroup>
 
     <PropertyGroup>

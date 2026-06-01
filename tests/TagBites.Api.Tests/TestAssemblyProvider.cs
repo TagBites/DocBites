@@ -1,7 +1,8 @@
 using System;
 using System.Linq;
+using TagBites.Api.Tests.Assembly;
+using TagBites.Api.Tests.ReferenceAssembly;
 using TagBites.Reflection;
-using TestAssembly;
 
 namespace TagBites.Api.Tests
 {
@@ -9,19 +10,22 @@ namespace TagBites.Api.Tests
     {
         private static AssemblyModel s_testAssembly;
 
+        public static string TestAssemblyFileName => typeof(PointersClass).Assembly.Location;
         public static AssemblyModel TestAssembly
         {
             get
             {
                 if (s_testAssembly == null)
                 {
-                    var path = typeof(PointersClass).Assembly.Location;
+                    var path = TestAssemblyFileName;
                     s_testAssembly = new AssemblyAnalyzer().Analyze(path);
                 }
 
                 return s_testAssembly;
             }
         }
+
+        public static string TestReferenceAssemblyFileName => typeof(MyClass).Assembly.Location;
 
 
         public static TypeModel GetType(Type type)
