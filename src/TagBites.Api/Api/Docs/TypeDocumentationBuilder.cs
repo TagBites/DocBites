@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using TagBites.Markdown;
 using TagBites.Reflection;
-using static TagBites.Markdown.MarkdownSyntax;
+using TagBites.Text.Markdown;
 
 namespace TagBites.Api.Docs
 {
@@ -17,54 +16,50 @@ namespace TagBites.Api.Docs
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
         {
-            document.AddHeader(1, EscapeHtml(type.GetFriendlyName(Language)));
-            document.AddParagraph($"Namespace: {Bold(type.GetFriendlyNamespace(true, Language))}  \nAssembly: {Bold(type.Assembly.Name)} ");
+            var section = document.AddSection(type.GetFriendlyName(Language));
+            section.AddParagraph("Namespace: " + MarkdownText.Bold(type.GetFriendlyNamespace(true, Language)) + MarkdownText.LineBreak + "Assembly: " + MarkdownText.Bold(type.Assembly.Name));
 
             if (!string.IsNullOrEmpty(type.Summary))
-                document.AddParagraph(EscapeHtml(type.Summary));
-            document.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
+                section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
+            section.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
 
-            WriteMembers(document, "Constructors", type.GetConstructors().ToList());
-            WriteMembers(document, "Fields", type.Fields);
-            WriteMembers(document, "Properties", type.GetNamedProperties().ToList());
-            WriteMembers(document, "Indexers", type.GetIndexers().ToList());
-            WriteMembers(document, "Methods", type.GetNamedMethods().ToList());
-            WriteMembers(document, "Events", type.Events);
+            WriteMembers(section, "Constructors", type.GetConstructors().ToList());
+            WriteMembers(section, "Fields", type.Fields);
+            WriteMembers(section, "Properties", type.GetNamedProperties().ToList());
+            WriteMembers(section, "Indexers", type.GetIndexers().ToList());
+            WriteMembers(section, "Methods", type.GetNamedMethods().ToList());
+            WriteMembers(section, "Events", type.Events);
         }
-        private void WriteMembers<T>(MarkdownDocument document, string name, IList<T> members) where T : MemberModel
+        private void WriteMembers<T>(MarkdownSection typeSection, string name, IList<T> members) where T : MemberModel
         {
             if (members.Count == 0)
                 return;
 
-            document.WithHeader(2, name);
-
-            //var table = document.AddTable();
+            var membersSection = typeSection.AddSection(name);
 
             foreach (var member in members)
             {
-                document.WithHeader(3, EscapeHtml(member.GetFriendlyName()), ApiDocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
+                var section = membersSection.AddSection(member.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
 
                 if (!string.IsNullOrEmpty(member.Summary))
-                    document.AddParagraph(EscapeHtml(member.Summary));
+                    section.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Summary)));
 
-                document.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
+                section.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
 
                 var typeLink = GetTypeLink(member.ResultType);
                 if (!string.IsNullOrEmpty(typeLink))
-                    document.AddParagraph("Result Type: " + EscapeHtml(typeLink));
+                    section.AddParagraph(MarkdownText.Raw("Result Type: " + EscapeHtml(typeLink)));
 
                 if (member is MethodModel m)
                 {
                     if (m.Parameters.Count > 0)
                     {
-                        document.WithHeader(4, "Parameters");
-
-                        var table = document.AddTable().WithHeaders("Type", "Name");
+                        var table = section.AddSection("Parameters").AddTable().SetHeaders("Type", "Name");
 
                         foreach (var p in m.Parameters)
                         {
                             typeLink = GetTypeLink(p.ParameterType);
-                            table.WithRow(EscapeHtml(typeLink), EscapeHtml(p.Name), EscapeHtml(p.Summary));
+                            table.WithRow(MarkdownText.Raw(EscapeHtml(typeLink)), p.Name, string.IsNullOrEmpty(p.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(p.Summary)));
                         }
                     }
                 }
@@ -134,7 +129,7 @@ namespace TagBites.Api.Docs
 
             var link = string.IsNullOrEmpty(typeUrl)
                 ? name
-                : Link(name, typeUrl);
+                : MarkdownText.Link(name, typeUrl).Markdown;
 
             if (type.Arguments.Count > 0)
             {
@@ -147,5 +142,7 @@ namespace TagBites.Api.Docs
 
             return link;
         }
+
+        private static string EscapeHtml(string html) => html?.Replace("<", "&lt;").Replace(">", "&gt;");
     }
 }
