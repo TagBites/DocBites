@@ -46,9 +46,16 @@ namespace TagBites.Api.Docs
 
                 section.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
 
-                var typeLink = GetTypeLink(member.ResultType);
-                if (!string.IsNullOrEmpty(typeLink))
-                    section.AddParagraph(MarkdownText.Raw("Result Type: " + EscapeHtml(typeLink)));
+                var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
+                if (resultType is { Namespace: "System", Name: "Void" })
+                    resultType = null;
+
+                if (resultType != null)
+                {
+                    var typeLink = GetTypeLink(resultType);
+                    if (!string.IsNullOrEmpty(typeLink))
+                        section.AddParagraph(MarkdownText.Raw("Result Type: " + EscapeHtml(typeLink)));
+                }
 
                 if (member is MethodModel m)
                 {
@@ -58,7 +65,7 @@ namespace TagBites.Api.Docs
 
                         foreach (var p in m.Parameters)
                         {
-                            typeLink = GetTypeLink(p.ParameterType);
+                            var typeLink = GetTypeLink(p.ParameterType);
                             table.WithRow(MarkdownText.Raw(EscapeHtml(typeLink)), p.Name, string.IsNullOrEmpty(p.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(p.Summary)));
                         }
                     }

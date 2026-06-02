@@ -58,7 +58,9 @@ namespace TagBites.Reflection
             {
                 sb.Append(WriteMemberDeclaration(model));
 
-                if (model.IsVirtual)
+                if (model.IsStatic)
+                    sb.Append(" static");
+                else if (model.IsVirtual)
                     sb.Append(" virtual");
                 else if (model.AddMethod?.IsOverriding ?? model.RemoveMethod?.IsOverriding ?? false)
                     sb.Append(" override");
@@ -87,7 +89,9 @@ namespace TagBites.Reflection
             {
                 sb.Append(WriteMemberDeclaration(model));
 
-                if (model.IsVirtual)
+                if (model.IsStatic)
+                    sb.Append(" static");
+                else if (model.IsVirtual)
                     sb.Append(" virtual");
                 else if (model.GetMethod?.IsOverriding ?? model.SetMethod?.IsOverriding ?? false)
                     sb.Append(" override");
@@ -136,7 +140,9 @@ namespace TagBites.Reflection
             {
                 sb.Append(WriteMemberDeclaration(model));
 
-                if (model.IsVirtual)
+                if (model.IsStatic)
+                    sb.Append(" static");
+                else if (model.IsVirtual)
                     sb.Append(" virtual");
                 else if (model.IsOverriding)
                     sb.Append(" override");
@@ -146,7 +152,7 @@ namespace TagBites.Reflection
                 sb.Append(' ');
             }
 
-            if (options.IncludeMemberResultType)
+            if (options.IncludeMemberResultType && !model.IsConstructor)
             {
                 var returnType = model.ReturnType.GetFriendlyName(options.TypeNameOptions.SwitchWithParentName(model.DeclaringType, model.ReturnType));
                 sb.Append(returnType);
@@ -182,12 +188,15 @@ namespace TagBites.Reflection
             {
                 sb.Append(WriteMemberDeclaration(model));
 
-                if (model.IsStatic)
-                    sb.Append(" static");
-                else if (model.IsAbstract)
-                    sb.Append(" abstract");
-                else if (model.IsSealed)
-                    sb.Append(" sealed");
+                if (model.Kind == TypeKind.Class)
+                {
+                    if (model.IsStatic)
+                        sb.Append(" static");
+                    else if (model.IsAbstract)
+                        sb.Append(" abstract");
+                    else if (model.IsSealed)
+                        sb.Append(" sealed");
+                }
 
                 sb.Append(' ');
             }
@@ -197,9 +206,9 @@ namespace TagBites.Reflection
 
             sb.Append(GetTypeFriendlyName(model, FriendlyNameOptions.Normal));
 
-            // Base type
+            // Base type, implicit System.Enum and System.ValueType bases are not part of the C# declaration
             var nextType = " : ";
-            if (model.BaseType != null && !model.BaseType.IsSystemObjectType())
+            if (model.Kind == TypeKind.Class && model.BaseType != null && !model.BaseType.IsSystemObjectType())
             {
                 sb.Append(nextType);
                 sb.Append(GetTypeFriendlyName(model.BaseType, options.TypeNameOptions));
