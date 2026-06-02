@@ -6,11 +6,11 @@ namespace TagBites
         {
             return (flag & (1 << bit)) != 0;
         }
-        public static byte FlagSetBit(this int flag, int bit, bool on)
+        public static int FlagSetBit(this int flag, int bit, bool on)
         {
             return on
-                ? (byte)(flag | (1 << bit))
-                : (byte)(flag & ~(1 << bit));
+                ? flag | (1 << bit)
+                : flag & ~(1 << bit);
         }
     }
 }

@@ -21,6 +21,20 @@ namespace TagBites.Api.Tests
             Assert.Equal("Adds the given `TElement` to the document.", member.Summary);
         }
 
+        [Fact]
+        public void InlineCodeTag()
+        {
+            var member = LoadMember(@"<member name=""T:Markdown.Table""><summary>A table with a header row, written with the <c>|</c> marker.</summary></member>");
+            Assert.Equal("A table with a header row, written with the `|` marker.", member.Summary);
+        }
+
+        [Fact]
+        public void RemarksInlineTags()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Table.SetHeaders(System.String[])""><summary>Replaces headers.</summary><remarks>A header escapes the <c>|</c> character, <paramref name=""columns""/> sets the count.</remarks></member>");
+            Assert.Equal("A header escapes the `|` character, `columns` sets the count.", member.Remarks);
+        }
+
         private static AssemblyDocumentationMember LoadMember(string memberXml)
         {
             var documentation = new AssemblyDocumentation();

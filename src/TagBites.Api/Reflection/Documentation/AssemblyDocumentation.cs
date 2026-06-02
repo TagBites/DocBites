@@ -40,20 +40,9 @@ namespace TagBites.Reflection
                 if (!AssemblyDocumentationMemberSignature.TryParse(signature, out var s))
                     continue;
 
-                var summaryXml = xMember.Elements("summary").FirstOrDefault()?.ToString()
-                    ?? xMember.Element("summary")?.ToString()
-                    ?? "";
-                summaryXml = Regex.Replace(summaryXml, @"<\/?summary>", string.Empty);
-                summaryXml = Regex.Replace(summaryXml, @"<para\s*/>", Environment.NewLine);
-                summaryXml = Regex.Replace(summaryXml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(s, x));
-                summaryXml = Regex.Replace(summaryXml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(s, x));
-
-                var summary = Regex.Replace(summaryXml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", e => $"`{e.Groups[2].Value}`");
-                if (summary != "")
-                    summary = string.Join("  ", summary.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
-
+                var summary = GetElementText(s, xMember.Element("summary"));
+                var remarks = GetElementText(s, xMember.Element("remarks"));
                 var returns = ((string)xMember.Element("returns")) ?? "";
-                var remarks = ((string)xMember.Element("remarks")) ?? "";
                 var parameters = xMember.Elements("param")
                     .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), y.Value.Trim()))
                     .Where(x => !string.IsNullOrEmpty(x.Item1) && !string.IsNullOrEmpty(x.Item2))
@@ -71,6 +60,21 @@ namespace TagBites.Reflection
                 };
                 _members[member.ToString()] = member;
             }
+        }
+        private string GetElementText(AssemblyDocumentationMemberSignature member, XElement element)
+        {
+            if (element == null)
+                return string.Empty;
+
+            var xml = element.ToString();
+            xml = Regex.Replace(xml, $@"<\/?{element.Name.LocalName}>", string.Empty);
+            xml = Regex.Replace(xml, @"<para\s*/>", Environment.NewLine);
+            xml = Regex.Replace(xml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
+            xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
+            xml = Regex.Replace(xml, @"<c>([^<]*)<\/c>", x => $"`{x.Groups[1].Value}`");
+            xml = Regex.Replace(xml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", x => $"`{x.Groups[2].Value}`");
+
+            return string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
         }
         private string ResolveSeeElement(AssemblyDocumentationMemberSignature element, Match m)
         {
