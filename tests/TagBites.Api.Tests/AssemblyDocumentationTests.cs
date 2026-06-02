@@ -35,6 +35,16 @@ namespace TagBites.Api.Tests
             Assert.Equal("A header escapes the `|` character, `columns` sets the count.", member.Remarks);
         }
 
+        [Fact]
+        public void ExceptionTag()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Format.MakeReadOnly""><summary>Locks the format.</summary><exception cref=""T:System.InvalidOperationException"">The format is already in <c>use</c>.</exception></member>");
+            var exception = member.Exceptions.Single();
+
+            Assert.Equal("`System.InvalidOperationException`", exception.Type);
+            Assert.Equal("The format is already in `use`.", exception.Description);
+        }
+
         private static AssemblyDocumentationMember LoadMember(string memberXml)
         {
             var documentation = new AssemblyDocumentation();

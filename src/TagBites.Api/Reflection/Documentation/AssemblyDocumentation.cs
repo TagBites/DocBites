@@ -50,12 +50,18 @@ namespace TagBites.Reflection
                     .Select(x => new AssemblyDocumentationParameter(x.Key, string.Join(" ", x.Select(y => y.Item2))))
                     .ToList();
 
+                var exceptions = xMember.Elements("exception")
+                    .Select(x => new AssemblyDocumentationException(ResolveCref(s, x.Attribute("cref")?.Value), GetElementText(s, x)))
+                    .Where(x => !string.IsNullOrEmpty(x.Type) || !string.IsNullOrEmpty(x.Description))
+                    .ToList();
+
                 var member = new AssemblyDocumentationMember
                 {
                     Signature = s,
                     Summary = summary.Trim(),
                     Remarks = remarks.Trim(),
                     Parameters = parameters.AsReadOnly(),
+                    Exceptions = exceptions.AsReadOnly(),
                     Returns = returns.Trim()
                 };
                 _members[member.ToString()] = member;
@@ -67,7 +73,7 @@ namespace TagBites.Reflection
                 return string.Empty;
 
             var xml = element.ToString();
-            xml = Regex.Replace(xml, $@"<\/?{element.Name.LocalName}>", string.Empty);
+            xml = Regex.Replace(xml, $@"<\/?{element.Name.LocalName}[^>]*>", string.Empty);
             xml = Regex.Replace(xml, @"<para\s*/>", Environment.NewLine);
             xml = Regex.Replace(xml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
             xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
@@ -76,14 +82,16 @@ namespace TagBites.Reflection
 
             return string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
         }
-        private string ResolveSeeElement(AssemblyDocumentationMemberSignature element, Match m)
+        private string ResolveSeeElement(AssemblyDocumentationMemberSignature element, Match m) => ResolveCref(element, m.Groups[1].Value) ?? string.Empty;
+        private string ResolveCref(AssemblyDocumentationMemberSignature element, string cref)
         {
-            var name = m.Groups[1].Value;
+            if (string.IsNullOrEmpty(cref))
+                return null;
 
-            if (AssemblyDocumentationMemberSignature.TryParse(name, out var cref))
-                return ReferenceResolver?.Resolve(element, cref, true) ?? $"`{cref.SignatureWithoutKind}`";
+            if (AssemblyDocumentationMemberSignature.TryParse(cref, out var signature))
+                return ReferenceResolver?.Resolve(element, signature, true) ?? $"`{signature.SignatureWithoutKind}`";
 
-            return $"`{name}`";
+            return $"`{cref}`";
         }
 
         public AssemblyDocumentationMember GetMember(AssemblyDocumentationMemberKind kind, string memberFullName) => GetMember((char)kind + ":" + memberFullName);

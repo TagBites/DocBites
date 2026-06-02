@@ -32,11 +32,14 @@ namespace TagBites.Reflection
             {
                 var typeDocs = assemblyDocumentation.GetMember(type.GetDocsSignatureString());
                 type.Summary = typeDocs?.Summary;
+                type.Remarks = typeDocs?.Remarks;
 
                 foreach (var member in type.GetMembers())
                 {
                     var memberDocs = assemblyDocumentation.GetMember(member.GetDocsSignatureString());
                     member.Summary = memberDocs?.Summary;
+                    member.Remarks = memberDocs?.Remarks;
+                    member.Exceptions = memberDocs?.Exceptions;
 
                     if (memberDocs != null && memberDocs.Parameters.Count > 0 && member is MethodModel m)
                     {

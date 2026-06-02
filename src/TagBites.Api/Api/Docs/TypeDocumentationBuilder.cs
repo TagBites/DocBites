@@ -23,6 +23,9 @@ namespace TagBites.Api.Docs
                 section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
             section.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
 
+            if (!string.IsNullOrEmpty(type.Remarks))
+                section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
+
             WriteMembers(section, "Constructors", type.GetConstructors().ToList());
             WriteMembers(section, "Fields", type.Fields);
             WriteMembers(section, "Properties", type.GetNamedProperties().ToList());
@@ -46,6 +49,9 @@ namespace TagBites.Api.Docs
 
                 section.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
 
+                if (!string.IsNullOrEmpty(member.Remarks))
+                    section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Remarks)));
+
                 var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
                 if (resultType is { Namespace: "System", Name: "Void" })
                     resultType = null;
@@ -68,6 +74,20 @@ namespace TagBites.Api.Docs
                             var typeLink = GetTypeLink(p.ParameterType);
                             table.WithRow(MarkdownText.Raw(EscapeHtml(typeLink)), p.Name, string.IsNullOrEmpty(p.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(p.Summary)));
                         }
+                    }
+                }
+
+                if (member.Exceptions is { Count: > 0 })
+                {
+                    var list = section.AddSection("Exceptions").AddList();
+
+                    foreach (var exception in member.Exceptions)
+                    {
+                        var text = string.IsNullOrEmpty(exception.Description)
+                            ? exception.Type
+                            : $"{exception.Type} - {exception.Description}";
+
+                        list.AddItem(MarkdownText.Raw(EscapeHtml(text)));
                     }
                 }
             }

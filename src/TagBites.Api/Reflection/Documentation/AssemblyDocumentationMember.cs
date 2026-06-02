@@ -12,6 +12,7 @@ namespace TagBites.Reflection
         public string Remarks { get; internal set; }
         public string Returns { get; internal set; }
         public IList<AssemblyDocumentationParameter> Parameters { get; internal set; }
+        public IList<AssemblyDocumentationException> Exceptions { get; internal set; }
 
 
         public override string ToString() => Signature.ToString();
