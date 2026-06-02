@@ -48,7 +48,7 @@ namespace TagBites.Reflection
                 summaryXml = Regex.Replace(summaryXml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(s, x));
                 summaryXml = Regex.Replace(summaryXml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(s, x));
 
-                var summary = Regex.Replace(summaryXml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", e => $"`{e.Groups[1].Value}`");
+                var summary = Regex.Replace(summaryXml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", e => $"`{e.Groups[2].Value}`");
                 if (summary != "")
                     summary = string.Join("  ", summary.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
 
