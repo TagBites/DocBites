@@ -50,6 +50,13 @@ namespace TagBites.Reflection
                     .Select(x => new AssemblyDocumentationParameter(x.Key, string.Join(" ", x.Select(y => y.Item2))))
                     .ToList();
 
+                var typeParameters = xMember.Elements("typeparam")
+                    .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), y.Value.Trim()))
+                    .Where(x => !string.IsNullOrEmpty(x.Item1) && !string.IsNullOrEmpty(x.Item2))
+                    .GroupBy(x => x.Item1)
+                    .Select(x => new AssemblyDocumentationParameter(x.Key, string.Join(" ", x.Select(y => y.Item2))))
+                    .ToList();
+
                 var exceptions = xMember.Elements("exception")
                     .Select(x => new AssemblyDocumentationException(ResolveCref(s, x.Attribute("cref")?.Value), GetElementText(s, x)))
                     .Where(x => !string.IsNullOrEmpty(x.Type) || !string.IsNullOrEmpty(x.Description))
@@ -61,6 +68,7 @@ namespace TagBites.Reflection
                     Summary = summary.Trim(),
                     Remarks = remarks.Trim(),
                     Parameters = parameters.AsReadOnly(),
+                    TypeParameters = typeParameters.AsReadOnly(),
                     Exceptions = exceptions.AsReadOnly(),
                     Returns = returns.Trim()
                 };

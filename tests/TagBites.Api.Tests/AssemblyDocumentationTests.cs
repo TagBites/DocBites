@@ -45,6 +45,16 @@ namespace TagBites.Api.Tests
             Assert.Equal("The format is already in `use`.", exception.Description);
         }
 
+        [Fact]
+        public void TypeParamTag()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Element.Add``1(``0)""><summary>Adds an element.</summary><typeparam name=""TElement"">The type of the added element.</typeparam></member>");
+            var typeParameter = member.TypeParameters.Single();
+
+            Assert.Equal("TElement", typeParameter.Name);
+            Assert.Equal("The type of the added element.", typeParameter.Description);
+        }
+
         private static AssemblyDocumentationMember LoadMember(string memberXml)
         {
             var documentation = new AssemblyDocumentation();
