@@ -8,10 +8,14 @@ namespace TagBites.Api.Docs
 {
     public class TypeDocumentationBuilder
     {
+        private Dictionary<string, TypeModel> _typeMap;
+        private Dictionary<string, List<TypeModel>> _derivedMap;
+
         private bool HideInternalAccess { get; } = true;
 
         public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
         public IApiDocumentationReferenceResolver ApiReferenceResolver { get; set; }
+        public ProductModel Product { get; set; }
 
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
@@ -23,11 +27,30 @@ namespace TagBites.Api.Docs
                 section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
             section.AddCode(Language.ToString().ToLower(), type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
 
+            // Inheritance
+            if (type.Kind == TypeKind.Class && type.BaseType != null)
+            {
+                var chain = new List<string> { type.GetFriendlyName() };
+                for (var baseType = type.BaseType; baseType != null; baseType = ResolveTypeModel(baseType)?.BaseType)
+                    chain.Insert(0, GetTypeLink(baseType));
+
+                section.AddParagraph(MarkdownText.Raw("Inheritance: " + EscapeHtml(string.Join(" → ", chain))));
+            }
+
+            // Derived
+            var derived = GetDerivedTypes(type);
+            if (derived.Count > 0)
+                section.AddParagraph(MarkdownText.Raw("Derived:  \n" + string.Join(",  \n", derived.Select(x => "• " + EscapeHtml(GetTypeLink(x))))));
+
             if (!string.IsNullOrEmpty(type.Remarks))
                 section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
 
             WriteMembers(section, "Constructors", type.GetConstructors().ToList());
-            WriteMembers(section, "Fields", type.Fields);
+
+            if (type.Kind == TypeKind.Enum)
+                WriteEnumFields(section, type);
+            else
+                WriteMembers(section, "Fields", type.Fields);
             WriteMembers(section, "Properties", type.GetNamedProperties().ToList());
             WriteMembers(section, "Indexers", type.GetIndexers().ToList());
             WriteMembers(section, "Methods", type.GetNamedMethods().ToList());
@@ -52,6 +75,31 @@ namespace TagBites.Api.Docs
                 if (!string.IsNullOrEmpty(member.Remarks))
                     section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Remarks)));
 
+                if (member is MethodModel m)
+                {
+                    // Type parameters
+                    var documentedTypeParameters = m.GenericParameters.Where(x => !string.IsNullOrEmpty(x.Summary)).ToList();
+                    if (documentedTypeParameters.Count > 0)
+                        section.AddParagraph(MarkdownText.Raw("Type Parameters:  \n" + string.Join("  \n", documentedTypeParameters.Select(x => $"• `{x.Name}` - {EscapeHtml(x.Summary)}"))));
+
+                    // Parameters
+                    if (m.Parameters.Count > 0)
+                    {
+                        var items = m.Parameters.Select(p =>
+                        {
+                            var text = $"• `{p.Name}` {EscapeHtml(GetTypeLink(p.ParameterType))}";
+
+                            if (!string.IsNullOrEmpty(p.Summary))
+                                text += " - " + EscapeHtml(p.Summary);
+
+                            return text;
+                        });
+
+                        section.AddParagraph(MarkdownText.Raw("Parameters:  \n" + string.Join("  \n", items)));
+                    }
+                }
+
+                // Result type
                 var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
                 if (resultType is { Namespace: "System", Name: "Void" })
                     resultType = null;
@@ -60,21 +108,7 @@ namespace TagBites.Api.Docs
                 {
                     var typeLink = GetTypeLink(resultType);
                     if (!string.IsNullOrEmpty(typeLink))
-                        section.AddParagraph(MarkdownText.Raw("Result Type: " + EscapeHtml(typeLink)));
-                }
-
-                if (member is MethodModel m)
-                {
-                    if (m.Parameters.Count > 0)
-                    {
-                        var table = section.AddSection("Parameters").AddTable().SetHeaders("Type", "Name");
-
-                        foreach (var p in m.Parameters)
-                        {
-                            var typeLink = GetTypeLink(p.ParameterType);
-                            table.WithRow(MarkdownText.Raw(EscapeHtml(typeLink)), p.Name, string.IsNullOrEmpty(p.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(p.Summary)));
-                        }
-                    }
+                        section.AddParagraph(MarkdownText.Raw((member is MethodModel ? "Result type: " : "Type: ") + EscapeHtml(typeLink)));
                 }
 
                 if (member.Exceptions is { Count: > 0 })
@@ -168,6 +202,67 @@ namespace TagBites.Api.Docs
                 link += "?";
 
             return link;
+        }
+
+        private void WriteEnumFields(MarkdownSection typeSection, TypeModel type)
+        {
+            if (type.Fields.Count == 0)
+                return;
+
+            var fieldsSection = typeSection.AddSection("Fields");
+
+            foreach (var field in type.Fields)
+            {
+                var section = fieldsSection.AddSection(field.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.CorrectMemberUrlName(field.GetDocsSignatureString().Substring(2)));
+
+                if (!string.IsNullOrEmpty(field.Summary))
+                    section.AddParagraph(MarkdownText.Raw(EscapeHtml(field.Summary)));
+
+                section.AddCode(Language.ToString().ToLower(), $"{field.Name} = {field.EnumInitialValue}");
+            }
+        }
+
+        private IList<TypeModel> GetDerivedTypes(TypeModel type)
+        {
+            if (_derivedMap == null)
+            {
+                _derivedMap = new Dictionary<string, List<TypeModel>>();
+
+                if (Product != null)
+                    foreach (var productType in Product.GetTypes())
+                    {
+                        var baseSignature = productType.BaseType?.Signature;
+                        if (baseSignature == null)
+                            continue;
+
+                        if (!_derivedMap.TryGetValue(baseSignature, out var list))
+                            _derivedMap[baseSignature] = list = new List<TypeModel>();
+
+                        list.Add(productType);
+                    }
+
+                foreach (var list in _derivedMap.Values)
+                    list.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
+            }
+
+            return _derivedMap.TryGetValue(type.Signature, out var derived) ? derived : (IList<TypeModel>)System.Array.Empty<TypeModel>();
+        }
+
+        private TypeModel ResolveTypeModel(ITypeReferenceModel type)
+        {
+            if (type is TypeModel model)
+                return model;
+            if (Product == null || type?.Signature == null)
+                return null;
+
+            if (_typeMap == null)
+            {
+                _typeMap = new Dictionary<string, TypeModel>();
+                foreach (var productType in Product.GetTypes())
+                    _typeMap.TryAdd(productType.Signature, productType);
+            }
+
+            return _typeMap.TryGetValue(type.Signature, out var resolved) ? resolved : null;
         }
 
         private static string EscapeHtml(string html) => html?.Replace("<", "&lt;").Replace(">", "&gt;");

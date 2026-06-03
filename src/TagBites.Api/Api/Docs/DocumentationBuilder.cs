@@ -110,6 +110,7 @@ namespace TagBites.Api.Docs
                 // Types
                 var builder = new TypeDocumentationBuilder();
                 builder.ApiReferenceResolver = ApiReferenceResolver;
+                builder.Product = Product;
 
                 foreach (var assembly in Product.Assemblies)
                     foreach (var type in assembly.Types)

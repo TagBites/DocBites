@@ -34,5 +34,14 @@ namespace TagBites.Api.Tests
             var type = TestAssemblyProvider.GetType(typeof(SignatureKind));
             Assert.Equal("public enum SignatureKind", type.GetFriendlySignature(MemberFriendlySignatureOptions.Full));
         }
+
+        [Fact]
+        public void EnumValues()
+        {
+            var type = TestAssemblyProvider.GetType(typeof(SignatureKind));
+
+            Assert.Equal(0, type.Fields.First(x => x.Name == "Simple").EnumInitialValue);
+            Assert.Equal(1, type.Fields.First(x => x.Name == "Generic").EnumInitialValue);
+        }
     }
 }

@@ -204,8 +204,9 @@ namespace TagBites.Reflection
             model.Access = access;
             model.FieldType = GetTypeReference(definition.FieldType);
 
-            if (definition.DeclaringType?.IsEnum == true)
-                model.EnumInitialValue = definition.InitialValue.Aggregate(0L, (current, t) => (current << 8) + t);
+            // Enum constants are stored in the metadata Constant table, InitialValue holds only RVA mapped data
+            if (definition.DeclaringType?.IsEnum == true && definition.HasConstant)
+                model.EnumInitialValue = definition.Constant is ulong value ? unchecked((long)value) : Convert.ToInt64(definition.Constant);
 
             return model;
         }
