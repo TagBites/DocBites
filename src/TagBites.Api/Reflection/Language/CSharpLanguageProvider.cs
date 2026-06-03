@@ -152,7 +152,7 @@ namespace TagBites.Reflection
                 sb.Append(' ');
             }
 
-            if (options.IncludeMemberResultType && !model.IsConstructor)
+            if (options.IncludeMemberResultType && !model.IsConstructor && !OperatorNames.IsConversion(model.Name))
             {
                 var returnType = model.ReturnType.GetFriendlyName(options.TypeNameOptions.SwitchWithParentName(model.DeclaringType, model.ReturnType));
                 sb.Append(returnType);
@@ -165,6 +165,16 @@ namespace TagBites.Reflection
 
                 var index = name.IndexOf('`');
                 sb.Append(index > 0 ? name.Substring(0, index) : name);
+            }
+            else if (OperatorNames.TryGetSymbol(model.Name, out var operatorSymbol))
+            {
+                sb.Append("operator ");
+                sb.Append(operatorSymbol);
+            }
+            else if (OperatorNames.IsConversion(model.Name))
+            {
+                sb.Append(model.Name == "op_Implicit" ? "implicit operator " : "explicit operator ");
+                sb.Append(model.ReturnType.GetFriendlyName(options.TypeNameOptions.SwitchWithParentName(model.DeclaringType, model.ReturnType)));
             }
             else
                 sb.Append(model.Name);

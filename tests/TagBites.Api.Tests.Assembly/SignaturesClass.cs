@@ -7,6 +7,9 @@ namespace TagBites.Api.Tests.Assembly
 
 
         public static SignaturesClass Create() => new(0);
+
+        public static SignaturesClass operator +(SignaturesClass left, SignaturesClass right) => left;
+        public static implicit operator SignaturesClass(int count) => new(count);
     }
 
     public enum SignatureKind

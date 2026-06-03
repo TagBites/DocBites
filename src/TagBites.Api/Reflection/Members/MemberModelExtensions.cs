@@ -21,6 +21,16 @@ namespace TagBites.Reflection
                     var index = name.IndexOf('`');
                     sb.Append(index > 0 ? name.Substring(0, index) : name);
                 }
+                else if (OperatorNames.TryGetSymbol(m.Name, out var symbol))
+                {
+                    sb.Append("operator ");
+                    sb.Append(symbol);
+                }
+                else if (OperatorNames.IsConversion(m.Name))
+                {
+                    sb.Append(m.Name == "op_Implicit" ? "implicit operator " : "explicit operator ");
+                    sb.Append(m.ReturnType.GetFriendlyName(options, language));
+                }
                 else
                     sb.Append(m.Name);
 

@@ -36,6 +36,24 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void AdditionOperator()
+        {
+            var method = TestAssemblyProvider.GetType(typeof(SignaturesClass)).GetNamedMethods().First(x => x.Name == "op_Addition");
+
+            Assert.Equal("operator +(SignaturesClass, SignaturesClass)", method.GetFriendlyName());
+            Assert.Equal("public static SignaturesClass operator +(SignaturesClass left, SignaturesClass right)", method.GetFriendlySignature());
+        }
+
+        [Fact]
+        public void ImplicitConversionOperator()
+        {
+            var method = TestAssemblyProvider.GetType(typeof(SignaturesClass)).GetNamedMethods().First(x => x.Name == "op_Implicit");
+
+            Assert.Equal("implicit operator SignaturesClass(int)", method.GetFriendlyName());
+            Assert.Equal("public static implicit operator SignaturesClass(int count)", method.GetFriendlySignature());
+        }
+
+        [Fact]
         public void EnumValues()
         {
             var type = TestAssemblyProvider.GetType(typeof(SignatureKind));
