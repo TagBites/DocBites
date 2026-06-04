@@ -15,6 +15,17 @@ namespace TagBites.Reflection
             set => _defaultApiUrlRoot = CorrectUrlRoot(value, nameof(value));
         }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether links to registered assemblies skip the url root.
+        /// External references keep their absolute address. Default: <c>false</c>.
+        /// </summary>
+        public bool UseRelativeUrls { get; set; }
+
+        /// <summary>
+        /// Gets or sets the prefix of relative urls, used when the linking document is outside the api directory.
+        /// </summary>
+        public string RelativeUrlPrefix { get; set; } = string.Empty;
+
 
         public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
         {
@@ -31,6 +42,9 @@ namespace TagBites.Reflection
                 return null;
 
             var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
+            if (UseRelativeUrls && item != null)
+                urlRoot = RelativeUrlPrefix ?? string.Empty;
+
             var membersInSeparateAddress = item?.MembersInSeparateAddress ?? false;
 
             var url = reference.Kind == AssemblyDocumentationMemberKind.Type

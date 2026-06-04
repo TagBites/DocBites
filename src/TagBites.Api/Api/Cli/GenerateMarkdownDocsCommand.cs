@@ -42,6 +42,9 @@ namespace TagBites.Api.Cli
         [Option('c', "container", HelpText = "Container type (db, zip)")]
         public string ContainerType { get; set; }
 
+        [Option('r', "relative", HelpText = "Use relative links between api pages")]
+        public bool RelativeLinks { get; set; }
+
         [Option('f', "menufilter", HelpText = "File to filter api menu (full type names)")]
         public string MenuFilterFileName { get; set; }
 
@@ -69,7 +72,7 @@ namespace TagBites.Api.Cli
             product.Assemblies.AddRange(AssemblyAnalyzer.LoadAssemblies(Input));
 
             // Load documentation
-            var referenceResolver = new ApiDocumentationReferenceResolver();
+            var referenceResolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = RelativeLinks };
 
             Parallel.ForEach(product.Assemblies, assembly => referenceResolver.AddAssembly(assembly, ApiRootUrl, false));
             product.LoadDocumentation(referenceResolver);

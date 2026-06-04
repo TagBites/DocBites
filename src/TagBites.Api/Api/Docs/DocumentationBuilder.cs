@@ -147,6 +147,23 @@ namespace TagBites.Api.Docs
 
         private void BuildDocsFiles(IFileSystemContainer container, SearchIndexBuilder searchIndex)
         {
+            // Docs files live outside the api directory, relative api links need a path prefix
+            var relativeResolver = ApiReferenceResolver as ApiDocumentationReferenceResolver;
+            if (relativeResolver is { UseRelativeUrls: true })
+                relativeResolver.RelativeUrlPrefix = "../api/";
+
+            try
+            {
+                BuildDocsFilesCore(container, searchIndex);
+            }
+            finally
+            {
+                if (relativeResolver != null)
+                    relativeResolver.RelativeUrlPrefix = string.Empty;
+            }
+        }
+        private void BuildDocsFilesCore(IFileSystemContainer container, SearchIndexBuilder searchIndex)
+        {
             DocsDirectory = DocsDirectory.ToLower();
 
             // Parse
