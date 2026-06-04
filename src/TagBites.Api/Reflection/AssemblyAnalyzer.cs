@@ -19,7 +19,10 @@ namespace TagBites.Reflection
             if (fileName == null)
                 throw new ArgumentNullException(nameof(fileName));
 
-            var assembly = Analyze(AssemblyDefinition.ReadAssembly(fileName));
+            // The analysis materializes the whole model, the definition only keeps the file open
+            using var definition = AssemblyDefinition.ReadAssembly(fileName);
+
+            var assembly = Analyze(definition);
             assembly.AssemblyPath = fileName;
             return assembly;
         }
@@ -28,7 +31,9 @@ namespace TagBites.Reflection
             if (stream == null)
                 throw new ArgumentNullException(nameof(stream));
 
-            return Analyze(AssemblyDefinition.ReadAssembly(stream));
+            using var definition = AssemblyDefinition.ReadAssembly(stream);
+
+            return Analyze(definition);
         }
         private AssemblyModel Analyze(AssemblyDefinition assembly)
         {
