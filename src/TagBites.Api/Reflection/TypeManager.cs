@@ -292,6 +292,10 @@ namespace TagBites.Reflection
                 var isMethodGenericParameter = false;
                 var genericParameterPosition = 0;
 
+                // Unspeakable compiler generated names contain '<', the generic strip above can leave an empty part
+                if (name.Length == 0)
+                    continue;
+
                 if (name[0] == '$')
                 {
                     isGenericParameter = true;

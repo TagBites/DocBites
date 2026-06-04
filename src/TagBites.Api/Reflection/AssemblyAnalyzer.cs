@@ -65,6 +65,14 @@ namespace TagBites.Reflection
                 if (type.CustomAttributes.Any(x => x.AttributeType.FullName == "System.Runtime.CompilerServices.NativeCppClassAttribute"))
                     continue;
 
+                // Compiler generated types with unspeakable names, not all of them carry the CompilerGenerated attribute
+                if (type.Name.StartsWith("<"))
+                    continue;
+
+                // Polyfill types compiled into the assembly, e.g. nullable attributes for older targets
+                if (type.Namespace == "System" || type.Namespace?.StartsWith("System.") == true)
+                    continue;
+
                 // Auto generated
                 if (type.CustomAttributes.Any(x => x.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute")
                     && type.CustomAttributes.All(x => x.AttributeType.FullName != "System.CodeDom.Compiler.GeneratedCodeAttribute"))
@@ -319,6 +327,19 @@ namespace TagBites.Reflection
             throw new NotImplementedException();
         }
         private static MemberAccess GetAccess(TypeDefinition definition)
+        {
+            var access = GetAccessCore(definition);
+
+            for (var declaringType = definition.DeclaringType; declaringType != null && access > MemberAccess.Private; declaringType = declaringType.DeclaringType)
+            {
+                var declaringAccess = GetAccessCore(declaringType);
+                if (declaringAccess < access)
+                    access = declaringAccess;
+            }
+
+            return access;
+        }
+        private static MemberAccess GetAccessCore(TypeDefinition definition)
         {
             if (definition.IsPublic)
                 return MemberAccess.Public;
