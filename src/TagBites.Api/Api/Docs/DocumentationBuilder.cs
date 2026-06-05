@@ -53,58 +53,24 @@ namespace TagBites.Api.Docs
 
                 {
                     var indexDocument = new MarkdownDocument();
-                    var list = indexDocument.AddList();
-                    list.AddItem(MarkdownText.Link("Summary", ApiRootUrl));
 
-                    var namespaces = Product.Assemblies.SelectMany(x => x.Types).GroupBy(x => x.Namespace).OrderBy(x => x.Key);
+                    var namespaces = Product.Assemblies.SelectMany(x => x.Types)
+                        .Where(x => includes == null || includes.Contains(x.FullName))
+                        .GroupBy(x => x.GetFriendlyNamespace())
+                        .OrderBy(x => x.Key);
+
                     foreach (var ns in namespaces)
                     {
-                        var types = ns.Where(x => includes == null || includes.Contains(x.FullName))
-                            .OrderBy(x => x.Name.EndsWith("EventArgs"))
-                            .ThenBy(x => x.Name.EndsWith("Exception"))
-                            .ThenBy(x => x.Name)
-                            .ToList();
+                        var section = indexDocument.AddSection(2, ns.Key + " Namespace");
 
-                        if (types.Count == 0)
-                            continue;
-
-                        indexDocument.AddHeader(6, ns.Key);
-                        list = indexDocument.AddList();
-
-                        foreach (var type in types)
-                        {
-                            var name = type.GetFriendlyName();
-                            name = ToWbrWrapName(name);
-                            var link = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
-
-                            list.AddItem(MarkdownText.Link(MarkdownText.Raw(name), link));
-                        }
+                        WriteIndexTypes(section, "Classes", ns.Where(x => x.Kind == TypeKind.Class));
+                        WriteIndexTypes(section, "Structs", ns.Where(x => x.Kind == TypeKind.ValueType));
+                        WriteIndexTypes(section, "Interfaces", ns.Where(x => x.Kind == TypeKind.Interface));
+                        WriteIndexTypes(section, "Enums", ns.Where(x => x.Kind == TypeKind.Enum));
                     }
 
                     using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(indexDocument.ToString())))
-                        container.WriteFileAsync("api/_sidebar.md", ms).Wait();
-                }
-
-                // Create Summary
-                {
-                    var summaryDocument = new MarkdownDocument();
-                    var list = summaryDocument.AddSection("API Summary").AddSection("Important Classes").AddList();
-
-                    var types = Product.Assemblies.SelectMany(x => x.Types)
-                        .Where(x => !x.Name.EndsWith("EventArgs") && !x.Name.EndsWith("Exception") && (x.Kind == TypeKind.Class || x.Kind == TypeKind.Interface))
-                        .Where(x => includes == null || includes.Contains(x.FullName))
-                        .OrderBy(x => x.Name);
-                    foreach (var type in types)
-                    {
-                        var name = type.GetFriendlyName();
-                        name = ToWbrWrapName(name);
-                        var link = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
-
-                        list.AddItem(MarkdownText.Link(MarkdownText.Raw(name), link));
-                    }
-
-                    using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(summaryDocument.ToString())))
-                        container.WriteFileAsync("api/_summary.md", ms).Wait();
+                        container.WriteFileAsync("api/index.md", ms).Wait();
                 }
 
                 // Types
@@ -407,20 +373,27 @@ namespace TagBites.Api.Docs
             return title.Substring(0, 1).ToUpper() + title.Substring(1);
         }
 
-        private string ToWbrWrapName(string name)
+        private void WriteIndexTypes(MarkdownContentElement section, string name, IEnumerable<TypeModel> types)
         {
-            var sb = new StringBuilder(name.Length * 2);
+            var items = types.OrderBy(x => x.Name).ToList();
+            if (items.Count == 0)
+                return;
 
-            for (var i = 0; i < name.Length; i++)
+            var table = section.AddTable();
+            table.WithHeader(name, MarkdownTableColumnAlignment.Left);
+            table.WithHeader(string.Empty, MarkdownTableColumnAlignment.Left);
+
+            foreach (var type in items)
             {
-                if (i > 0 && char.IsUpper(name[i]) && !char.IsUpper(name[i - 1]))
-                    sb.Append("<wbr>");
+                var url = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
+                var link = $"[{EscapeHtml(type.GetFriendlyName())}]({url} '{EscapeHtml(type.GetFriendlyName(FriendlyNameOptions.Full))}')";
 
-                sb.Append(name[i]);
+                table.WithRow(MarkdownText.Raw(link), string.IsNullOrEmpty(type.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(type.Summary)));
             }
-
-            return sb.ToString();
         }
+
+        private static string EscapeHtml(string html) => html?.Replace("<", "&lt;").Replace(">", "&gt;");
+
         private string ToPlainText(string text)
         {
             return Markdig.Markdown.ToPlainText(text);
