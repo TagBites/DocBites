@@ -49,7 +49,13 @@ namespace TagBites.Api.Docs
             // Derived
             var derived = GetDerivedTypes(type);
             if (derived.Count > 0)
-                section.AddParagraph(MarkdownText.Raw("Derived:  \n" + string.Join(",  \n", derived.Select(x => "• " + EscapeHtml(GetTypeLink(x))))));
+            {
+                section.AddParagraph(MarkdownText.Raw("Derived:"));
+
+                var list = section.AddList();
+                foreach (var derivedType in derived)
+                    list.AddItem(MarkdownText.Raw(EscapeHtml(GetTypeLink(derivedType))));
+            }
 
             if (!string.IsNullOrEmpty(type.Remarks))
                 section.AddSection(2, "Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
@@ -89,22 +95,29 @@ namespace TagBites.Api.Docs
                     // Type parameters
                     var documentedTypeParameters = m.GenericParameters.Where(x => !string.IsNullOrEmpty(x.Summary)).ToList();
                     if (documentedTypeParameters.Count > 0)
-                        section.AddParagraph(MarkdownText.Raw("Type Parameters:  \n" + string.Join("  \n", documentedTypeParameters.Select(x => $"• `{x.Name}` - {EscapeHtml(x.Summary)}"))));
+                    {
+                        section.AddParagraph(MarkdownText.Raw("Type Parameters:"));
+
+                        var list = section.AddList();
+                        foreach (var parameter in documentedTypeParameters)
+                            list.AddItem(MarkdownText.Raw($"`{parameter.Name}`  \n{EscapeHtml(parameter.Summary)}"));
+                    }
 
                     // Parameters
                     if (m.Parameters.Count > 0)
                     {
-                        var items = m.Parameters.Select(p =>
+                        section.AddParagraph(MarkdownText.Raw("Parameters:"));
+
+                        var list = section.AddList();
+                        foreach (var p in m.Parameters)
                         {
-                            var text = $"• `{p.Name}` {EscapeHtml(GetTypeLink(p.ParameterType))}";
+                            var text = $"`{p.Name}` {EscapeHtml(GetTypeLink(p.ParameterType))}";
 
                             if (!string.IsNullOrEmpty(p.Summary))
-                                text += " - " + EscapeHtml(p.Summary);
+                                text += "  \n" + EscapeHtml(p.Summary);
 
-                            return text;
-                        });
-
-                        section.AddParagraph(MarkdownText.Raw("Parameters:  \n" + string.Join("  \n", items)));
+                            list.AddItem(MarkdownText.Raw(text));
+                        }
                     }
                 }
 
