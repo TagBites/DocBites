@@ -87,6 +87,7 @@ namespace TagBites.Reflection
             xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
             xml = Regex.Replace(xml, @"<c>([^<]*)<\/c>", x => $"`{x.Groups[1].Value}`");
             xml = Regex.Replace(xml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", x => $"`{x.Groups[2].Value}`");
+            xml = System.Net.WebUtility.HtmlDecode(xml);
 
             return string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
         }

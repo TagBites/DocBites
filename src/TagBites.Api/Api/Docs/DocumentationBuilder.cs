@@ -394,7 +394,7 @@ namespace TagBites.Api.Docs
             }
         }
 
-        private static string EscapeHtml(string html) => html?.Replace("<", "&lt;").Replace(">", "&gt;");
+        private static string EscapeHtml(string html) => TypeDocumentationBuilder.EscapeHtml(html);
 
         private string ToPlainText(string text)
         {

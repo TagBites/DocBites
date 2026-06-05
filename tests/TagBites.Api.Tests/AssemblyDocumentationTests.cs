@@ -29,6 +29,13 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void XmlEntities()
+        {
+            var member = LoadMember(@"<member name=""T:Markdown.Quote""><summary>A quote, written with the <c>&gt;</c> marker, separated by &amp;.</summary></member>");
+            Assert.Equal("A quote, written with the `>` marker, separated by &.", member.Summary);
+        }
+
+        [Fact]
         public void RemarksInlineTags()
         {
             var member = LoadMember(@"<member name=""M:Markdown.Table.SetHeaders(System.String[])""><summary>Replaces headers.</summary><remarks>A header escapes the <c>|</c> character, <paramref name=""columns""/> sets the count.</remarks></member>");

@@ -287,6 +287,17 @@ namespace TagBites.Api.Docs
             return _typeMap.TryGetValue(type.Signature, out var resolved) ? resolved : null;
         }
 
-        private static string EscapeHtml(string html) => html?.Replace("<", "&lt;").Replace(">", "&gt;");
+        internal static string EscapeHtml(string html)
+        {
+            if (string.IsNullOrEmpty(html) || (html.IndexOf('<') < 0 && html.IndexOf('>') < 0))
+                return html;
+
+            // Content of a `code span` stays as typed, the renderer shows it literally
+            var parts = html.Split('`');
+            for (var i = 0; i < parts.Length; i += 2)
+                parts[i] = parts[i].Replace("<", "&lt;").Replace(">", "&gt;");
+
+            return string.Join("`", parts);
+        }
     }
 }
