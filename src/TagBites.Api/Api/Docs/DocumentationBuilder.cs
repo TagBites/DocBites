@@ -19,6 +19,7 @@ namespace TagBites.Api.Docs
 
         public string DocsDirectory { get; set; }
         public string MenuFilterFileName { get; set; }
+        public bool TitleHeaders { get; set; }
 
         public string RootUrl { get; set; }
         protected string ApiRootUrl => (RootUrl?.Replace("\\", "/").TrimEnd('/') ?? "") + "/api";
@@ -77,6 +78,7 @@ namespace TagBites.Api.Docs
                 var builder = new TypeDocumentationBuilder();
                 builder.ApiReferenceResolver = ApiReferenceResolver;
                 builder.Product = Product;
+                builder.IncludeTitleHeader = TitleHeaders;
 
                 foreach (var assembly in Product.Assemblies)
                     foreach (var type in assembly.Types)

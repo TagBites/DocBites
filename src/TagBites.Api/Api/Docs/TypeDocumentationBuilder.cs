@@ -17,10 +17,19 @@ namespace TagBites.Api.Docs
         public IApiDocumentationReferenceResolver ApiReferenceResolver { get; set; }
         public ProductModel Product { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether a type page starts with a h1 title header.
+        /// When disabled the sections start at h2. Default: <c>false</c>.
+        /// </summary>
+        public bool IncludeTitleHeader { get; set; }
+
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
         {
-            var section = document.AddSection(type.GetFriendlyName(Language));
+            var section = IncludeTitleHeader
+                ? (MarkdownContentElement)document.AddSection(type.GetFriendlyName(Language))
+                : document;
+
             section.AddParagraph("Namespace: " + MarkdownText.Bold(type.GetFriendlyNamespace(true, Language)) + MarkdownText.LineBreak + "Assembly: " + MarkdownText.Bold(type.Assembly.Name));
 
             if (!string.IsNullOrEmpty(type.Summary))
@@ -43,7 +52,7 @@ namespace TagBites.Api.Docs
                 section.AddParagraph(MarkdownText.Raw("Derived:  \n" + string.Join(",  \n", derived.Select(x => "• " + EscapeHtml(GetTypeLink(x))))));
 
             if (!string.IsNullOrEmpty(type.Remarks))
-                section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
+                section.AddSection(2, "Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
 
             WriteMembers(section, "Constructors", type.GetConstructors().ToList());
 
@@ -56,12 +65,12 @@ namespace TagBites.Api.Docs
             WriteMembers(section, "Methods", type.GetNamedMethods().ToList());
             WriteMembers(section, "Events", type.Events);
         }
-        private void WriteMembers<T>(MarkdownSection typeSection, string name, IList<T> members) where T : MemberModel
+        private void WriteMembers<T>(MarkdownContentElement typeSection, string name, IList<T> members) where T : MemberModel
         {
             if (members.Count == 0)
                 return;
 
-            var membersSection = typeSection.AddSection(name);
+            var membersSection = typeSection.AddSection(2, name);
 
             foreach (var member in members)
             {
@@ -204,12 +213,12 @@ namespace TagBites.Api.Docs
             return link;
         }
 
-        private void WriteEnumFields(MarkdownSection typeSection, TypeModel type)
+        private void WriteEnumFields(MarkdownContentElement typeSection, TypeModel type)
         {
             if (type.Fields.Count == 0)
                 return;
 
-            var fieldsSection = typeSection.AddSection("Fields");
+            var fieldsSection = typeSection.AddSection(2, "Fields");
 
             foreach (var field in type.Fields)
             {

@@ -45,6 +45,9 @@ namespace TagBites.Api.Cli
         [Option('r', "relative", HelpText = "Use relative links between api pages")]
         public bool RelativeLinks { get; set; }
 
+        [Option("h1", HelpText = "Start type pages with a h1 title header")]
+        public bool TitleHeaders { get; set; }
+
         [Option('f', "menufilter", HelpText = "File to filter api menu (full type names)")]
         public string MenuFilterFileName { get; set; }
 
@@ -84,6 +87,7 @@ namespace TagBites.Api.Cli
             build.DocsDirectory = Docs;
             build.RootUrl = RootUrl;
             build.MenuFilterFileName = MenuFilterFileName;
+            build.TitleHeaders = TitleHeaders;
 
             Console.WriteLine("Creating documentation ...");
             using (var container = containerCreator())
