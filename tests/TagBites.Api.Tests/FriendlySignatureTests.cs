@@ -22,6 +22,15 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void OutParameter()
+        {
+            var method = TestAssemblyProvider.GetType(typeof(SignaturesClass)).GetNamedMethods().First(x => x.Name == "TryCreate");
+
+            Assert.Equal("TryCreate(int, out SignaturesClass)", method.GetFriendlyName());
+            Assert.Equal("public static bool TryCreate(int count, out SignaturesClass result)", method.GetFriendlySignature());
+        }
+
+        [Fact]
         public void Constructor()
         {
             var constructor = TestAssemblyProvider.GetType(typeof(SignaturesClass)).GetConstructors().First();

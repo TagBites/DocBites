@@ -111,7 +111,16 @@ namespace TagBites.Api.Docs
                         var list = section.AddList();
                         foreach (var p in m.Parameters)
                         {
-                            var text = $"`{p.Name}` {EscapeHtml(GetTypeLink(p.ParameterType))}";
+                            var parameterType = p.ParameterType;
+                            var modifier = string.Empty;
+
+                            if (parameterType is SpecializedTypeReferenceModel { IsByReference: true } byReference)
+                            {
+                                modifier = p.IsOut ? "out " : p.IsIn ? "in " : "ref ";
+                                parameterType = byReference.Element;
+                            }
+
+                            var text = $"`{p.Name}` {modifier}{EscapeHtml(GetTypeLink(parameterType))}";
 
                             if (!string.IsNullOrEmpty(p.Summary))
                                 text += "  \n" + EscapeHtml(p.Summary);
@@ -203,24 +212,33 @@ namespace TagBites.Api.Docs
             if (isNullable)
                 type = type.Arguments[0];
 
-            var typeUrl = ApiReferenceResolver.GetUrl(type);
-            var name = type.GetFriendlyName();
+            string link;
 
-            var argumentIndex = name.IndexOf('<');
-            if (argumentIndex > 0)
-                name = name.Substring(0, argumentIndex);
-
-            var fullName = EscapeHtml(type.GetFriendlyName(FriendlyNameOptions.Full));
-            var link = string.IsNullOrEmpty(typeUrl)
-                ? name
-                : fullName == name
-                    ? $"[{name}]({typeUrl})"
-                    : $"[{name}]({typeUrl} '{fullName}')";
-
-            if (type.Arguments.Count > 0)
+            if (type.IsSystemValueTuple())
             {
-                var types = type.Arguments.Select(x => GetTypeLink(x));
-                link = link + "<" + string.Join(",", types) + ">";
+                link = "(" + string.Join(", ", type.Arguments.Select(GetTypeLink)) + ")";
+            }
+            else
+            {
+                var typeUrl = ApiReferenceResolver.GetUrl(type);
+                var name = type.GetFriendlyName();
+
+                var argumentIndex = name.IndexOf('<');
+                if (argumentIndex > 0)
+                    name = name.Substring(0, argumentIndex);
+
+                var fullName = EscapeHtml(type.GetFriendlyName(FriendlyNameOptions.Full));
+                link = string.IsNullOrEmpty(typeUrl)
+                    ? name
+                    : fullName == name
+                        ? $"[{name}]({typeUrl})"
+                        : $"[{name}]({typeUrl} '{fullName}')";
+
+                if (type.Arguments.Count > 0)
+                {
+                    var types = type.Arguments.Select(x => GetTypeLink(x));
+                    link = link + "<" + string.Join(", ", types) + ">";
+                }
             }
 
             if (isNullable)

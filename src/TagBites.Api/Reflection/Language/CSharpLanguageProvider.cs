@@ -283,6 +283,21 @@ namespace TagBites.Reflection
             if (model.IsSystemNullable())
                 return GetTypeFriendlyName(model.Arguments[0], options) + "?";
 
+            if (model.IsSystemValueTuple())
+            {
+                var sb = new StringBuilder("(");
+
+                for (var i = 0; i < model.Arguments.Count; i++)
+                {
+                    if (i > 0)
+                        sb.Append(", ");
+
+                    sb.Append(GetTypeFriendlyName(model.Arguments[i], options));
+                }
+
+                return sb.Append(')').ToString();
+            }
+
             return null;
         }
     }

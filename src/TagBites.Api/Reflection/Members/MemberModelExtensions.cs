@@ -53,7 +53,16 @@ namespace TagBites.Reflection
                     if (i > 0)
                         sb.Append(", ");
 
-                    sb.Append(m.Parameters[i].ParameterType.GetFriendlyName(options, language));
+                    var parameter = m.Parameters[i];
+                    var name = parameter.ParameterType.GetFriendlyName(options, language);
+
+                    if (name.EndsWith("&"))
+                    {
+                        sb.Append(parameter.IsOut ? "out " : parameter.IsIn ? "in " : "ref ");
+                        name = name.Substring(0, name.Length - 1);
+                    }
+
+                    sb.Append(name);
                 }
                 sb.Append(')');
 

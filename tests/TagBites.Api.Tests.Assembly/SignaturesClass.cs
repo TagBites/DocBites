@@ -7,6 +7,11 @@ namespace TagBites.Api.Tests.Assembly
 
 
         public static SignaturesClass Create() => new(0);
+        public static bool TryCreate(int count, out SignaturesClass result)
+        {
+            result = new SignaturesClass(count);
+            return true;
+        }
 
         public static SignaturesClass operator +(SignaturesClass left, SignaturesClass right) => left;
         public static implicit operator SignaturesClass(int count) => new(count);

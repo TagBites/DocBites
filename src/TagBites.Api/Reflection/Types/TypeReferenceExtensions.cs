@@ -18,6 +18,12 @@ namespace TagBites.Reflection
                    && type.Name == "Nullable`1"
                    && type.Arguments.Count == 1;
         }
+        public static bool IsSystemValueTuple(this ITypeReferenceModel type)
+        {
+            return type.Namespace == "System"
+                   && type.Name.StartsWith("ValueTuple`")
+                   && type.Arguments.Count > 0;
+        }
 
         public static string GetAlias(this ITypeReferenceModel type, CodeLanguage? language = null)
         {
