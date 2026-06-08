@@ -73,6 +73,28 @@ namespace TagBites.Api.Tests
             Assert.Equal("The type of the added element.", typeParameter.Description);
         }
 
+        [Fact]
+        public void MinimalInvokableNames()
+        {
+            AssemblyDocumentationMemberSignature.TryParse("M:Markdown.Content.Element.AddSection(Markdown.Content.Text)", out var method);
+            AssemblyDocumentationMemberSignature.TryParse("P:Markdown.Content.Element.Header", out var sameType);
+            AssemblyDocumentationMemberSignature.TryParse("T:Markdown.Content.Document", out var sameNamespace);
+            AssemblyDocumentationMemberSignature.TryParse("T:Markdown.Other.Document", out var otherNamespace);
+
+            Assert.Equal("AddSection(Text)", method.GetMinimalInvokable(sameType));
+            Assert.Equal("Element.AddSection(Text)", method.GetMinimalInvokable(sameNamespace));
+            Assert.Equal("Element.AddSection(Text)", method.GetMinimalInvokable(otherNamespace));
+        }
+
+        [Fact]
+        public void ShortParameterTypes()
+        {
+            AssemblyDocumentationMemberSignature.TryParse("M:Markdown.Content.Options.Fork(System.Type,System.Collections.Generic.IList{System.ValueTuple{System.Type,System.String}},System.Nullable{System.Boolean})", out var method);
+            AssemblyDocumentationMemberSignature.TryParse("T:Markdown.Content.Options", out var context);
+
+            Assert.Equal("Fork(Type,IList<(Type,string)>,bool?)", method.GetMinimalInvokable(context));
+        }
+
         private static AssemblyDocumentationMember LoadMember(string memberXml)
         {
             var documentation = new AssemblyDocumentation();

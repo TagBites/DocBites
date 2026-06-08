@@ -55,8 +55,8 @@ namespace TagBites.Reflection
             if (!withName)
                 return url;
 
-            var name = reference.GetMinimalInvokable(declaringMember, true).Replace(",", ", ");
-            return $"[{name}]({url})";
+            var name = reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
+            return $"[{name}]({url} '{reference.FullInvokable}')";
         }
 
         public void AddAssembly(AssemblyModel assembly, string apiUrlRoot, bool membersInSeparateAddress)

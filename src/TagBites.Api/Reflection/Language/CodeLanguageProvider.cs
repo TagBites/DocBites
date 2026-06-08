@@ -15,6 +15,14 @@ namespace TagBites.Reflection
         protected abstract Dictionary<string, string> Aliases { get; }
 
 
+        internal string ReplaceAliases(string text)
+        {
+            foreach (var alias in Aliases)
+                text = System.Text.RegularExpressions.Regex.Replace(text, $@"(?<![\w.]){System.Text.RegularExpressions.Regex.Escape(alias.Key)}(?![\w])", alias.Value);
+
+            return text;
+        }
+
         public string GetAlias(ITypeReferenceModel model)
         {
             if (model.IsGenericParameter || model.IsSpecializedType || model.Arguments.Count > 0 || model.DeclaringType != null)

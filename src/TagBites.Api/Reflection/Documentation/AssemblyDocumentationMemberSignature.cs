@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace TagBites.Reflection
 {
@@ -166,18 +167,40 @@ namespace TagBites.Reflection
         }
 
 
-        public string GetMinimalInvokable(AssemblyDocumentationMemberSignature context, bool ignoreNamespace = false)
+        public string GetMinimalInvokable(AssemblyDocumentationMemberSignature context)
         {
-            if (context != null)
-            {
-                if (context.FullTypeName == FullTypeName)
-                    return FullInvokableMemberName + (InvokableParameters ?? string.Empty);
+            var parameters = ShortenParameters(InvokableParameters ?? string.Empty);
 
-                if (ignoreNamespace || context.Namespace == Namespace)
-                    return FullInvokableMemberName + (InvokableParameters ?? string.Empty);
+            if (context != null && context.FullTypeName == FullTypeName && Kind != AssemblyDocumentationMemberKind.Type)
+                return InvokableMemberName + parameters;
+
+            var name = Kind == AssemblyDocumentationMemberKind.Type
+                ? InvokableTypeName
+                : InvokableTypeName + "." + InvokableMemberName;
+
+            return name + parameters;
+        }
+        private static string ShortenParameters(string parameters)
+        {
+            if (parameters.Length == 0)
+                return parameters;
+
+            // Nullable and value tuples collapse to the C# syntax, innermost first
+            while (true)
+            {
+                var next = Regex.Replace(parameters, @"System\.Nullable<([^<>]+)>", "$1?");
+                next = Regex.Replace(next, @"System\.ValueTuple<([^<>]+)>", "($1)");
+
+                if (next == parameters)
+                    break;
+
+                parameters = next;
             }
 
-            return FullInvokable;
+            parameters = CodeLanguageProvider.Default.ReplaceAliases(parameters);
+
+            // Namespaces add no value inside a parameter list, the tooltip keeps the full form
+            return Regex.Replace(parameters, @"([A-Za-z_][A-Za-z0-9_]*\.)+", string.Empty);
         }
 
         public override bool Equals(object obj) => obj is AssemblyDocumentationMemberSignature s && s.Signature == Signature;
