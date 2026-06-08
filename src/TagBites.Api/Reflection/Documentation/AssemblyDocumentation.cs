@@ -82,6 +82,15 @@ namespace TagBites.Reflection
 
             var xml = element.ToString();
             xml = Regex.Replace(xml, $@"<\/?{element.Name.LocalName}[^>]*>", string.Empty);
+
+            // Code blocks keep their lines, the flattening below must not touch them
+            var codeBlocks = new List<string>();
+            xml = Regex.Replace(xml, @"<code>(.*?)<\/code>", x =>
+            {
+                codeBlocks.Add(x.Groups[1].Value);
+                return "@@code@@" + (codeBlocks.Count - 1) + "@@code@@";
+            }, RegexOptions.Singleline);
+
             xml = Regex.Replace(xml, @"<para\s*/>", Environment.NewLine);
             xml = Regex.Replace(xml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
             xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
@@ -89,7 +98,32 @@ namespace TagBites.Reflection
             xml = Regex.Replace(xml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", x => $"`{x.Groups[2].Value}`");
             xml = System.Net.WebUtility.HtmlDecode(xml);
 
-            return string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
+            var text = string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
+
+            for (var i = 0; i < codeBlocks.Count; i++)
+                text = text.Replace("@@code@@" + i + "@@code@@", "\n```csharp\n" + FormatCodeBlock(codeBlocks[i]) + "\n```\n");
+
+            return text;
+        }
+        private static string FormatCodeBlock(string code)
+        {
+            code = System.Net.WebUtility.HtmlDecode(code);
+
+            var lines = code.Replace("\r", string.Empty).Split('\n').ToList();
+            while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[0]))
+                lines.RemoveAt(0);
+            while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[lines.Count - 1]))
+                lines.RemoveAt(lines.Count - 1);
+
+            var indent = int.MaxValue;
+            foreach (var line in lines)
+                if (!string.IsNullOrWhiteSpace(line))
+                    indent = Math.Min(indent, line.Length - line.TrimStart().Length);
+
+            if (indent == int.MaxValue)
+                indent = 0;
+
+            return string.Join("\n", lines.Select(x => x.Length >= indent ? x.Substring(indent) : x));
         }
         private string ResolveSeeElement(AssemblyDocumentationMemberSignature element, Match m) => ResolveCref(element, m.Groups[1].Value) ?? string.Empty;
         private string ResolveCref(AssemblyDocumentationMemberSignature element, string cref)

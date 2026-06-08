@@ -29,6 +29,17 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void CodeBlockTag()
+        {
+            var member = LoadMember(@"<member name=""T:Markdown.Sample""><summary>Example.</summary><remarks>Usage:<code>
+    var quote = new MarkdownQuote(""cited"");
+    quote.AddCode(""csharp"", ""var x = 1;"");
+    </code>End.</remarks></member>");
+
+            Assert.Equal("Usage:\n```csharp\nvar quote = new MarkdownQuote(\"cited\");\nquote.AddCode(\"csharp\", \"var x = 1;\");\n```\nEnd.", member.Remarks);
+        }
+
+        [Fact]
         public void XmlEntities()
         {
             var member = LoadMember(@"<member name=""T:Markdown.Quote""><summary>A quote, written with the <c>&gt;</c> marker, separated by &amp;.</summary></member>");
