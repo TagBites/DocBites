@@ -69,6 +69,107 @@ namespace TagBites.Reflection
                         LoadTypeParametersDocumentation(memberDocs.TypeParameters, method.GenericParameters);
                 }
             }
+
+            LoadInheritedDocumentation(assemblyDocumentation);
+        }
+        private void LoadInheritedDocumentation(AssemblyDocumentation assemblyDocumentation)
+        {
+            var types = new Dictionary<string, TypeModel>();
+            foreach (var type in Types)
+                types[type.Signature] = type;
+
+            foreach (var type in Types)
+            {
+                if (assemblyDocumentation.GetMember(type.GetDocsSignatureString())?.InheritsFromBase == true)
+                    foreach (var baseType in GetBaseTypes(type, types))
+                    {
+                        var docs = assemblyDocumentation.GetMember(baseType.GetDocsSignatureString());
+                        if (docs == null)
+                            continue;
+
+                        if (string.IsNullOrEmpty(type.Summary))
+                            type.Summary = docs.Summary;
+                        if (string.IsNullOrEmpty(type.Remarks))
+                            type.Remarks = docs.Remarks;
+
+                        break;
+                    }
+
+                foreach (var member in type.GetMembers())
+                {
+                    if (assemblyDocumentation.GetMember(member.GetDocsSignatureString())?.InheritsFromBase != true)
+                        continue;
+
+                    foreach (var baseType in GetBaseTypes(type, types))
+                    {
+                        var baseMember = FindMatchingMember(baseType, member);
+                        var docs = baseMember != null ? assemblyDocumentation.GetMember(baseMember.GetDocsSignatureString()) : null;
+                        if (docs == null)
+                            continue;
+
+                        if (string.IsNullOrEmpty(member.Summary))
+                            member.Summary = docs.Summary;
+                        if (string.IsNullOrEmpty(member.Remarks))
+                            member.Remarks = docs.Remarks;
+                        if (member.Exceptions is not { Count: > 0 })
+                            member.Exceptions = docs.Exceptions;
+
+                        if (member is MethodModel m)
+                        {
+                            foreach (var pDocs in docs.Parameters)
+                            {
+                                var parameter = m.Parameters.FirstOrDefault(x => x.Name == pDocs.Name);
+                                if (parameter != null && string.IsNullOrEmpty(parameter.Summary))
+                                    parameter.Summary = pDocs.Description;
+                            }
+
+                            LoadTypeParametersDocumentation(docs.TypeParameters, m.GenericParameters);
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+        private static IEnumerable<TypeModel> GetBaseTypes(TypeModel type, IDictionary<string, TypeModel> types)
+        {
+            for (var baseType = Resolve(type.BaseType, types); baseType != null; baseType = Resolve(baseType.BaseType, types))
+                yield return baseType;
+
+            foreach (var item in type.Interfaces)
+            {
+                var interfaceType = Resolve(item.InterfaceType, types);
+                if (interfaceType != null)
+                    yield return interfaceType;
+            }
+        }
+        private static TypeModel Resolve(ITypeReferenceModel type, IDictionary<string, TypeModel> types)
+        {
+            if (type is TypeModel model)
+                return model;
+
+            return type?.Signature != null && types.TryGetValue(type.Signature, out var resolved) ? resolved : null;
+        }
+        private static MemberModel FindMatchingMember(TypeModel type, MemberModel member)
+        {
+            foreach (var candidate in type.GetMembers())
+            {
+                if (candidate.GetType() != member.GetType() || candidate.Name != member.Name)
+                    continue;
+
+                if (candidate is MethodModel candidateMethod && member is MethodModel memberMethod)
+                {
+                    if (candidateMethod.Parameters.Count != memberMethod.Parameters.Count)
+                        continue;
+
+                    if (candidateMethod.Parameters.Where((x, i) => x.ParameterType.Signature != memberMethod.Parameters[i].ParameterType.Signature).Any())
+                        continue;
+                }
+
+                return candidate;
+            }
+
+            return null;
         }
 
         private static void LoadTypeParametersDocumentation(IList<AssemblyDocumentationParameter> docs, IList<GenericParameterTypeModel> parameters)

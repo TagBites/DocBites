@@ -62,6 +62,8 @@ namespace TagBites.Reflection
                     .Where(x => !string.IsNullOrEmpty(x.Type) || !string.IsNullOrEmpty(x.Description))
                     .ToList();
 
+                var inheritdoc = xMember.Element("inheritdoc");
+
                 var member = new AssemblyDocumentationMember
                 {
                     Signature = s,
@@ -70,10 +72,38 @@ namespace TagBites.Reflection
                     Parameters = parameters.AsReadOnly(),
                     TypeParameters = typeParameters.AsReadOnly(),
                     Exceptions = exceptions.AsReadOnly(),
-                    Returns = returns.Trim()
+                    Returns = returns.Trim(),
+                    InheritFrom = inheritdoc?.Attribute("cref")?.Value,
+                    InheritsFromBase = inheritdoc != null && inheritdoc.Attribute("cref") == null
                 };
                 _members[member.ToString()] = member;
             }
+
+            foreach (var member in _members.Values)
+                InheritDocumentation(member, new HashSet<string>());
+        }
+        private void InheritDocumentation(AssemblyDocumentationMember member, ISet<string> visited)
+        {
+            if (string.IsNullOrEmpty(member.InheritFrom)
+                || !visited.Add(member.ToString())
+                || !_members.TryGetValue(member.InheritFrom, out var source))
+                return;
+
+            InheritDocumentation(source, visited);
+
+            if (string.IsNullOrEmpty(member.Summary))
+                member.Summary = source.Summary;
+            if (string.IsNullOrEmpty(member.Remarks))
+                member.Remarks = source.Remarks;
+            if (string.IsNullOrEmpty(member.Returns))
+                member.Returns = source.Returns;
+
+            if (member.Parameters.Count == 0)
+                member.Parameters = source.Parameters;
+            if (member.TypeParameters.Count == 0)
+                member.TypeParameters = source.TypeParameters;
+            if (member.Exceptions.Count == 0)
+                member.Exceptions = source.Exceptions;
         }
         private string GetElementText(AssemblyDocumentationMemberSignature member, XElement element)
         {

@@ -111,11 +111,44 @@ namespace TagBites.Api.Tests
             Assert.Equal("Fork(Type,IList<(Type,string)>,bool?)", method.GetMinimalInvokable(context));
         }
 
-        private static AssemblyDocumentationMember LoadMember(string memberXml)
+        [Fact]
+        public void InheritDocFromReference()
+        {
+            var documentation = Load(
+                @"<member name=""M:Markdown.Text.Link(Markdown.Target)""><summary>Builds a link to the target.</summary><remarks>The address is the anchor.</remarks><exception cref=""T:System.ArgumentException"">The target carries no anchor.</exception></member>"
+                + @"<member name=""M:Markdown.Text.Link(Markdown.Text,Markdown.Target)""><summary>Builds a link with the given text.</summary><inheritdoc cref=""M:Markdown.Text.Link(Markdown.Target)""/></member>");
+
+            var member = documentation.GetMember("M:Markdown.Text.Link(Markdown.Text,Markdown.Target)");
+
+            Assert.Equal("Builds a link with the given text.", member.Summary);
+            Assert.Equal("The address is the anchor.", member.Remarks);
+            Assert.Equal("The target carries no anchor.", member.Exceptions.Single().Description);
+        }
+
+        [Fact]
+        public void InheritDocFromBaseType()
+        {
+            var assembly = new AssemblyAnalyzer().Analyze(TestAssemblyProvider.TestAssemblyFileName);
+
+            var documentation = new AssemblyDocumentation();
+            documentation.Load(System.IO.Path.ChangeExtension(TestAssemblyProvider.TestAssemblyFileName, ".xml"));
+            assembly.LoadDocumentation(documentation);
+
+            var type = assembly.Types.First(x => x.Name == "InheritDocClass");
+            var method = type.GetMembers().First(x => x.Name == "Write");
+
+            Assert.Equal("The base of the inherit documentation example.", type.Summary);
+            Assert.Equal("Writes the given value.", method.Summary);
+            Assert.Equal("The base does nothing with it.", method.Remarks);
+            Assert.Equal("The value to write.", ((MethodModel)method).Parameters.Single().Summary);
+        }
+
+        private static AssemblyDocumentationMember LoadMember(string memberXml) => Load(memberXml).Members.Single();
+        private static AssemblyDocumentation Load(string membersXml)
         {
             var documentation = new AssemblyDocumentation();
-            documentation.Load(XDocument.Parse($"<doc><assembly><name>Markdown</name></assembly><members>{memberXml}</members></doc>"));
-            return documentation.Members.Single();
+            documentation.Load(XDocument.Parse($"<doc><assembly><name>Markdown</name></assembly><members>{membersXml}</members></doc>"));
+            return documentation;
         }
     }
 }
