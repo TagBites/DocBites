@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using TagBites.Text.Markdown;
 
 namespace TagBites.Reflection
@@ -48,11 +49,16 @@ namespace TagBites.Reflection
 
             var membersInSeparateAddress = item?.MembersInSeparateAddress ?? false;
 
+            // A page holds one type, so its own anchors carry the member alone, while the docs of the framework repeat the full name
+            var anchor = item != null
+                ? GetMemberAnchorName(reference)
+                : GetAnchorName(reference.SignatureWithoutKind);
+
             var url = reference.Kind == AssemblyDocumentationMemberKind.Type
                 ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}"
                 : membersInSeparateAddress
-                    ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}#{CorrectMemberUrlName(reference.SignatureWithoutKind)}"
-                    : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{CorrectMemberUrlName(reference.SignatureWithoutKind)}";
+                    ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}#{anchor}"
+                    : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{anchor}";
             if (!withName)
                 return url;
 
@@ -112,6 +118,42 @@ namespace TagBites.Reflection
                 urlRoot += '/';
 
             return urlRoot;
+        }
+        internal static string GetMemberAnchorName(AssemblyDocumentationMemberSignature reference)
+        {
+            var signature = reference.SignatureWithoutKind;
+            var declaringType = reference.FullTypeName + ".";
+
+            return GetAnchorName(signature.StartsWith(declaringType, StringComparison.Ordinal)
+                ? signature.Substring(declaringType.Length)
+                : signature);
+        }
+        internal static string GetAnchorName(string memberSignature)
+        {
+            var text = new StringBuilder(memberSignature.Length + 8);
+
+            foreach (var c in memberSignature)
+                switch (c)
+                {
+                    case '{': text.Append("(("); break;
+                    case '}': text.Append("))"); break;
+                    case '[': text.Append('('); break;
+                    case ']': text.Append(')'); break;
+                    case '(':
+                    case ')':
+                    case '@':
+                        text.Append(c);
+                        break;
+
+                    default:
+                        if (char.IsLetterOrDigit(c))
+                            text.Append(char.ToLowerInvariant(c));
+                        else if (text.Length > 0 && text[text.Length - 1] != '-')
+                            text.Append('-');
+                        break;
+                }
+
+            return text.ToString();
         }
         internal static string CorrectMemberUrlName(string memberName)
         {

@@ -85,7 +85,7 @@ namespace TagBites.Api.Docs
 
             foreach (var member in members)
             {
-                var section = membersSection.AddSection(member.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.CorrectMemberUrlName(member.GetDocsSignatureString().Substring(2)));
+                var section = membersSection.AddSection(member.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.GetMemberAnchorName(member.GetDocsSignature()));
 
                 if (!string.IsNullOrEmpty(member.Summary))
                     section.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Summary)));
@@ -290,7 +290,7 @@ namespace TagBites.Api.Docs
 
             foreach (var field in type.Fields)
             {
-                var section = fieldsSection.AddSection(field.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.CorrectMemberUrlName(field.GetDocsSignatureString().Substring(2)));
+                var section = fieldsSection.AddSection(field.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.GetMemberAnchorName(field.GetDocsSignature()));
 
                 if (!string.IsNullOrEmpty(field.Summary))
                     section.AddParagraph(MarkdownText.Raw(EscapeHtml(field.Summary)));
