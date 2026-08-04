@@ -10,6 +10,7 @@ namespace TagBites.Reflection
         public AssemblyDocumentationMemberSignature Signature { get; internal set; }
         public string Summary { get; internal set; }
         public string Remarks { get; internal set; }
+        public string Examples { get; internal set; }
         public string Returns { get; internal set; }
         public IList<AssemblyDocumentationParameter> Parameters { get; internal set; }
         public IList<AssemblyDocumentationParameter> TypeParameters { get; internal set; }

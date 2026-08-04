@@ -42,7 +42,8 @@ namespace TagBites.Reflection
 
                 var summary = GetElementText(s, xMember.Element("summary"));
                 var remarks = GetElementText(s, xMember.Element("remarks"));
-                var returns = ((string)xMember.Element("returns")) ?? "";
+                var examples = GetElementText(s, xMember.Element("example"));
+                var returns = GetElementText(s, xMember.Element("returns") ?? xMember.Element("value"));
                 var parameters = xMember.Elements("param")
                     .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), y.Value.Trim()))
                     .Where(x => !string.IsNullOrEmpty(x.Item1) && !string.IsNullOrEmpty(x.Item2))
@@ -69,6 +70,7 @@ namespace TagBites.Reflection
                     Signature = s,
                     Summary = summary.Trim(),
                     Remarks = remarks.Trim(),
+                    Examples = examples.Trim(),
                     Parameters = parameters.AsReadOnly(),
                     TypeParameters = typeParameters.AsReadOnly(),
                     Exceptions = exceptions.AsReadOnly(),
@@ -95,6 +97,8 @@ namespace TagBites.Reflection
                 member.Summary = source.Summary;
             if (string.IsNullOrEmpty(member.Remarks))
                 member.Remarks = source.Remarks;
+            if (string.IsNullOrEmpty(member.Examples))
+                member.Examples = source.Examples;
             if (string.IsNullOrEmpty(member.Returns))
                 member.Returns = source.Returns;
 

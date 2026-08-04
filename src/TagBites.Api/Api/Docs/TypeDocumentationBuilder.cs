@@ -59,6 +59,9 @@ namespace TagBites.Api.Docs
                     list.AddItem(MarkdownText.Raw(EscapeHtml(GetTypeLink(derivedType))));
             }
 
+            if (!string.IsNullOrEmpty(type.Examples))
+                section.AddSection(2, "Examples").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Examples)));
+
             if (!string.IsNullOrEmpty(type.Remarks))
                 section.AddSection(2, "Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
 
@@ -91,28 +94,21 @@ namespace TagBites.Api.Docs
 
                 WriteFrameworks(section, member);
 
-                if (!string.IsNullOrEmpty(member.Remarks))
-                    section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Remarks)));
-
                 if (member is MethodModel m)
                 {
-                    // Type parameters
                     var documentedTypeParameters = m.GenericParameters.Where(x => !string.IsNullOrEmpty(x.Summary)).ToList();
                     if (documentedTypeParameters.Count > 0)
                     {
-                        section.AddParagraph(MarkdownText.Raw("Type Parameters:"));
+                        var list = section.AddSection("Type Parameters").AddList();
 
-                        var list = section.AddList();
                         foreach (var parameter in documentedTypeParameters)
                             list.AddItem(MarkdownText.Raw($"`{parameter.Name}`  \n{EscapeHtml(parameter.Summary)}"));
                     }
 
-                    // Parameters
                     if (m.Parameters.Count > 0)
                     {
-                        section.AddParagraph(MarkdownText.Raw("Parameters:"));
+                        var list = section.AddSection("Parameters").AddList();
 
-                        var list = section.AddList();
                         foreach (var p in m.Parameters)
                         {
                             var parameterType = p.ParameterType;
@@ -134,17 +130,7 @@ namespace TagBites.Api.Docs
                     }
                 }
 
-                // Result type
-                var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
-                if (resultType is { Namespace: "System", Name: "Void" })
-                    resultType = null;
-
-                if (resultType != null)
-                {
-                    var typeLink = GetTypeLink(resultType);
-                    if (!string.IsNullOrEmpty(typeLink))
-                        section.AddParagraph(MarkdownText.Raw((member is MethodModel ? "Result type: " : "Type: ") + EscapeHtml(typeLink)));
-                }
+                WriteResultType(section, member);
 
                 if (member.Exceptions is { Count: > 0 })
                 {
@@ -159,6 +145,12 @@ namespace TagBites.Api.Docs
                         list.AddItem(MarkdownText.Raw(EscapeHtml(text)));
                     }
                 }
+
+                if (!string.IsNullOrEmpty(member.Examples))
+                    section.AddSection("Examples").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Examples)));
+
+                if (!string.IsNullOrEmpty(member.Remarks))
+                    section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Remarks)));
             }
         }
 
@@ -247,6 +239,34 @@ namespace TagBites.Api.Docs
                 link += "?";
 
             return link;
+        }
+
+        private void WriteResultType(MarkdownContentElement section, MemberModel member)
+        {
+            var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
+            if (resultType is { Namespace: "System", Name: "Void" })
+                resultType = null;
+
+            if (resultType == null)
+                return;
+
+            var typeLink = GetTypeLink(resultType);
+            if (string.IsNullOrEmpty(typeLink))
+                return;
+
+            var name = member switch
+            {
+                PropertyModel => "Property Value",
+                FieldModel => "Field Value",
+                EventModel => "Event Type",
+                _ => "Returns"
+            };
+
+            var resultSection = section.AddSection(name);
+            resultSection.AddParagraph(MarkdownText.Raw(EscapeHtml(typeLink)));
+
+            if (!string.IsNullOrEmpty(member.Returns))
+                resultSection.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Returns)));
         }
 
         private static void WriteFrameworks(MarkdownContentElement section, MemberModel member)

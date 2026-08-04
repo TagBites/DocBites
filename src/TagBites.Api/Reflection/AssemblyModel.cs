@@ -39,6 +39,7 @@ namespace TagBites.Reflection
                 {
                     type.Summary = typeDocs.Summary;
                     type.Remarks = typeDocs.Remarks;
+                    type.Examples = typeDocs.Examples;
 
                     LoadTypeParametersDocumentation(typeDocs.TypeParameters, type.GenericParameters);
                 }
@@ -51,6 +52,8 @@ namespace TagBites.Reflection
 
                     member.Summary = memberDocs.Summary;
                     member.Remarks = memberDocs.Remarks;
+                    member.Examples = memberDocs.Examples;
+                    member.Returns = memberDocs.Returns;
                     member.Exceptions = memberDocs.Exceptions;
 
                     if (memberDocs.Parameters.Count > 0 && member is MethodModel m)
@@ -111,6 +114,10 @@ namespace TagBites.Reflection
                             member.Summary = docs.Summary;
                         if (string.IsNullOrEmpty(member.Remarks))
                             member.Remarks = docs.Remarks;
+                        if (string.IsNullOrEmpty(member.Examples))
+                            member.Examples = docs.Examples;
+                        if (string.IsNullOrEmpty(member.Returns))
+                            member.Returns = docs.Returns;
                         if (member.Exceptions is not { Count: > 0 })
                             member.Exceptions = docs.Exceptions;
 

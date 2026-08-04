@@ -112,6 +112,22 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void ReturnsAndExampleTags()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Text.Link(System.String)""><summary>Builds a link.</summary><returns>The link, or <c>null</c> when the address is empty.</returns><example>MarkdownText.Link(""https://tagbites.com"");</example></member>");
+
+            Assert.Equal("The link, or `null` when the address is empty.", member.Returns);
+            Assert.Equal(@"MarkdownText.Link(""https://tagbites.com"");", member.Examples);
+        }
+
+        [Fact]
+        public void ValueTagOfProperty()
+        {
+            var member = LoadMember(@"<member name=""P:Markdown.Table.Rows""><summary>The rows.</summary><value>The rows of the table.</value></member>");
+            Assert.Equal("The rows of the table.", member.Returns);
+        }
+
+        [Fact]
         public void InheritDocFromReference()
         {
             var documentation = Load(

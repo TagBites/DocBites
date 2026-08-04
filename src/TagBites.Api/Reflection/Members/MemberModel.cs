@@ -29,6 +29,7 @@ namespace TagBites.Reflection
         public string Summary { get; internal set; }
         public string Examples { get; internal set; }
         public string Remarks { get; internal set; }
+        public string Returns { get; internal set; }
         public IList<AssemblyDocumentationException> Exceptions { get; internal set; }
 
 
