@@ -10,6 +10,7 @@ namespace TagBites.Reflection
     {
         private readonly byte _typeGenericParametersCount;
         private readonly byte _memberGenericParametersCount;
+        private IList<string> _genericParameterNames;
 
         public AssemblyDocumentationMemberKind Kind => (AssemblyDocumentationMemberKind)Signature[0];
 
@@ -38,15 +39,13 @@ namespace TagBites.Reflection
                     return name;
 
                 name = name.Substring(0, name.IndexOf('`')) + "<";
-                if (_typeGenericParametersCount == 1)
-                    return name + "T>";
 
                 for (var i = 0; i < _typeGenericParametersCount; i++)
                 {
                     if (i > 0)
                         name += ",";
 
-                    name += "T" + (i + 1);
+                    name += GetGenericParameterName(i);
                 }
 
                 return name + ">";
@@ -104,7 +103,7 @@ namespace TagBites.Reflection
                     if (i > 0)
                         name += ",";
 
-                    name += "T" + (_typeGenericParametersCount + i + 1);
+                    name += GetGenericParameterName(_typeGenericParametersCount + i);
                 }
 
                 return name + ">";
@@ -145,10 +144,7 @@ namespace TagBites.Reflection
                     if (isMember)
                         number += _typeGenericParametersCount;
 
-                    var name = _typeGenericParametersCount + _memberGenericParametersCount > 1
-                        ? "T" + (number + 1)
-                        : "T";
-                    text = text.Substring(0, i) + name + text.Substring(end);
+                    text = text.Substring(0, i) + GetGenericParameterName(number) + text.Substring(end);
                 }
 
                 return text;
@@ -166,6 +162,17 @@ namespace TagBites.Reflection
             _memberGenericParametersCount = memberGenericParametersCount;
         }
 
+
+        internal void SetGenericParameterNames(IList<string> names) => _genericParameterNames = names;
+        private string GetGenericParameterName(int index)
+        {
+            if (_genericParameterNames != null && index < _genericParameterNames.Count)
+                return _genericParameterNames[index];
+
+            return _typeGenericParametersCount + _memberGenericParametersCount > 1
+                ? "T" + (index + 1)
+                : "T";
+        }
 
         public string GetMinimalInvokable(AssemblyDocumentationMemberSignature context)
         {

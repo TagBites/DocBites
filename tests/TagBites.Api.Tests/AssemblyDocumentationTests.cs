@@ -40,6 +40,22 @@ namespace TagBites.Api.Tests
         }
 
         [Fact]
+        public void LineBreakTags()
+        {
+            var member = LoadMember(@"<member name=""P:Markdown.Format.Kind""><summary>Kind.</summary><remarks>The first line.<br/>The second line.<para/>A new paragraph.</remarks></member>");
+            Assert.Equal("The first line.  \nThe second line.\n\nA new paragraph.", member.Remarks);
+        }
+
+        [Fact]
+        public void GenericParameterNamesFromRuntime()
+        {
+            var resolver = new ApiDocumentationReferenceResolver();
+            AssemblyDocumentationMemberSignature.TryParse("T:System.Collections.Generic.Dictionary`2", out var reference);
+
+            Assert.Equal("[Dictionary<TKey, TValue>](https://docs.microsoft.com/dotnet/api/System.Collections.Generic.Dictionary-2 'System.Collections.Generic.Dictionary<TKey,TValue>')", resolver.Resolve(null, reference, true, true));
+        }
+
+        [Fact]
         public void XmlEntities()
         {
             var member = LoadMember(@"<member name=""T:Markdown.Quote""><summary>A quote, written with the <c>&gt;</c> marker, separated by &amp;.</summary></member>");

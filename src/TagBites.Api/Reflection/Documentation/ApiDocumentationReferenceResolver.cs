@@ -55,6 +55,8 @@ namespace TagBites.Reflection
             if (!withName)
                 return url;
 
+            reference.SetGenericParameterNames(GetGenericParameterNames(reference, item));
+
             var name = reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
             return $"[{name}]({url} '{reference.FullInvokable}')";
         }
@@ -70,6 +72,33 @@ namespace TagBites.Reflection
 
             lock (_items)
                 _items.Add(item);
+        }
+
+        private static IList<string> GetGenericParameterNames(AssemblyDocumentationMemberSignature reference, AssemblyItem item)
+        {
+            if (item != null)
+            {
+                if (reference.Kind == AssemblyDocumentationMemberKind.Type)
+                {
+                    if (item.TypeModels.TryGetValue(reference.FullTypeName, out var type))
+                        return type.GenericParameters.Select(x => x.Name).ToList();
+                }
+                else if (item.Members.TryGetValue(reference.Signature, out var member))
+                {
+                    var names = (member.DeclaringType as TypeModel)?.GenericParameters.Select(x => x.Name).ToList() ?? new List<string>();
+
+                    if (member is MethodModel method)
+                        names.AddRange(method.GenericParameters.Select(x => x.Name));
+
+                    return names;
+                }
+            }
+
+            // Framework types are not part of the model, only their parameter names are read from the runtime
+            var runtimeType = Type.GetType(reference.FullTypeName);
+            return runtimeType is { IsGenericTypeDefinition: true }
+                ? runtimeType.GetGenericArguments().Select(x => x.Name).ToList()
+                : null;
         }
 
         private static string CorrectUrlRoot(string urlRoot, string argumentName)
@@ -104,6 +133,7 @@ namespace TagBites.Reflection
         private class AssemblyItem
         {
             private HashSet<string> _types;
+            private Dictionary<string, TypeModel> _typeModels;
             private Dictionary<string, MemberModel> _members;
 
             public AssemblyModel Assembly { get; }
@@ -118,6 +148,21 @@ namespace TagBites.Reflection
                         _types = new HashSet<string>(Assembly.Types.Select(x => x.FullName));
 
                     return _types;
+                }
+            }
+            public Dictionary<string, TypeModel> TypeModels
+            {
+                get
+                {
+                    if (_typeModels == null)
+                    {
+                        _typeModels = new Dictionary<string, TypeModel>();
+
+                        foreach (var type in Assembly.Types)
+                            _typeModels[type.FullName] = type;
+                    }
+
+                    return _typeModels;
                 }
             }
             public Dictionary<string, MemberModel> Members
