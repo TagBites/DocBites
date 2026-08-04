@@ -40,9 +40,12 @@ namespace TagBites.Reflection
                     model.Frameworks.Add(variant.TargetFramework);
             }
 
-            var types = model.Types.ToDictionary(x => x.GetDocsSignatureString());
+            var types = new Dictionary<string, TypeModel>();
             foreach (var type in model.Types)
+            {
+                types.TryAdd(type.GetDocsSignatureString(), type);
                 type.Frameworks = new List<string> { model.TargetFramework };
+            }
 
             var members = new Dictionary<TypeModel, Dictionary<string, MemberModel>>();
             foreach (var type in model.Types)
@@ -69,9 +72,13 @@ namespace TagBites.Reflection
                         foreach (var member in type.GetAllMembers())
                             member.Frameworks = new List<string> { variant.TargetFramework };
 
+                        var addedMembers = new Dictionary<string, MemberModel>();
+                        foreach (var member in type.GetAllMembers())
+                            addedMembers.TryAdd(member.GetDocsSignatureString(), member);
+
                         model.Types.Add(type);
-                        types.Add(typeSignature, type);
-                        members.Add(type, type.GetAllMembers().ToDictionary(x => x.GetDocsSignatureString(), x => x));
+                        types.TryAdd(typeSignature, type);
+                        members.Add(type, addedMembers);
                         continue;
                     }
 

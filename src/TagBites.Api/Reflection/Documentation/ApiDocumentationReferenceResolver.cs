@@ -171,7 +171,13 @@ namespace TagBites.Reflection
                 get
                 {
                     if (_members == null)
-                        _members = CollectionHelper.GetRecursive<MemberModel>(Assembly.Types, x => (x as TypeModel)?.GetMembers()).ToDictionary(x => x.GetDocsSignatureString());
+                    {
+                        _members = new Dictionary<string, MemberModel>();
+
+                        // An assembly may hold members sharing one documentation identifier, the first one wins
+                        foreach (var member in CollectionHelper.GetRecursive<MemberModel>(Assembly.Types, x => (x as TypeModel)?.GetMembers()))
+                            _members.TryAdd(member.GetDocsSignatureString(), member);
+                    }
 
                     return _members;
                 }

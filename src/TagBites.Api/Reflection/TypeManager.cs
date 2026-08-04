@@ -517,11 +517,12 @@ namespace TagBites.Reflection
                 ? $"({string.Join(",", definition.Parameters.Select(x => GetDocsSignatureTypeReference(x.ParameterType, true)))})"
                 : string.Empty;
 
-            var r = $"M:{GetDocsSignatureTypeReference(definition.DeclaringType)}.{name}{genericSuffix}{parametersTypes}";
+            // Conversion operators differ by their result only, the documentation identifier tells them apart by it
+            var resultType = OperatorNames.IsConversion(definition.Name)
+                ? "~" + GetDocsSignatureTypeReference(definition.ReturnType, true)
+                : string.Empty;
 
-            if (definition.Name.Contains("NestedTemplatesClass"))
-                ;
-            return r;
+            return $"M:{GetDocsSignatureTypeReference(definition.DeclaringType)}.{name}{genericSuffix}{parametersTypes}{resultType}";
         }
         private static string GetDocsSignatureTypeReference(ITypeReferenceModel definition, bool isParameter = false)
         {
