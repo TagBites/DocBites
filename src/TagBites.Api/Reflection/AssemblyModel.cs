@@ -7,8 +7,11 @@ namespace TagBites.Reflection
     public sealed class AssemblyModel
     {
         public string AssemblyPath { get; set; }
+        public IList<string> AssemblyPaths { get; } = new List<string>();
 
         public string AssemblyName { get; internal set; }
+        public string TargetFramework { get; internal set; }
+        public IList<string> Frameworks { get; } = new List<string>();
         public string Version { get; internal set; }
         public string FullVersion { get; internal set; }
         public string PublicKeyToken { get; internal set; }
@@ -30,21 +33,27 @@ namespace TagBites.Reflection
 
             foreach (var type in Types)
             {
+                // Documentation of several target framework variants is loaded one after another, an empty entry must not erase what is set
                 var typeDocs = assemblyDocumentation.GetMember(type.GetDocsSignatureString());
-                type.Summary = typeDocs?.Summary;
-                type.Remarks = typeDocs?.Remarks;
-
                 if (typeDocs != null)
+                {
+                    type.Summary = typeDocs.Summary;
+                    type.Remarks = typeDocs.Remarks;
+
                     LoadTypeParametersDocumentation(typeDocs.TypeParameters, type.GenericParameters);
+                }
 
                 foreach (var member in type.GetMembers())
                 {
                     var memberDocs = assemblyDocumentation.GetMember(member.GetDocsSignatureString());
-                    member.Summary = memberDocs?.Summary;
-                    member.Remarks = memberDocs?.Remarks;
-                    member.Exceptions = memberDocs?.Exceptions;
+                    if (memberDocs == null)
+                        continue;
 
-                    if (memberDocs != null && memberDocs.Parameters.Count > 0 && member is MethodModel m)
+                    member.Summary = memberDocs.Summary;
+                    member.Remarks = memberDocs.Remarks;
+                    member.Exceptions = memberDocs.Exceptions;
+
+                    if (memberDocs.Parameters.Count > 0 && member is MethodModel m)
                     {
                         foreach (var pDocs in memberDocs.Parameters)
                         {
@@ -56,7 +65,7 @@ namespace TagBites.Reflection
                         }
                     }
 
-                    if (memberDocs != null && member is MethodModel method)
+                    if (member is MethodModel method)
                         LoadTypeParametersDocumentation(memberDocs.TypeParameters, method.GenericParameters);
                 }
             }

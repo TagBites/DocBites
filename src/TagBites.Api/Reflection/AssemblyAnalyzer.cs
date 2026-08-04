@@ -24,6 +24,7 @@ namespace TagBites.Reflection
 
             var assembly = Analyze(definition);
             assembly.AssemblyPath = fileName;
+            assembly.TargetFramework ??= TargetFrameworkName.FromDirectory(fileName);
             return assembly;
         }
         public AssemblyModel Analyze(Stream stream)
@@ -47,7 +48,10 @@ namespace TagBites.Reflection
                 FullVersion = mainModule.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName == "System.Reflection.AssemblyInformationalVersionAttribute")?.ConstructorArguments[0].Value as string,
                 PublicKeyToken = string.Concat(assembly.Name.PublicKeyToken.Select(x => x.ToString("x2"))),
                 Culture = assembly.Name.Culture,
-                ProcessorArchitecture = mainModule.Architecture.ToString()
+                ProcessorArchitecture = mainModule.Architecture.ToString(),
+                TargetFramework = TargetFrameworkName.FromMetadata(assembly.CustomAttributes
+                    .FirstOrDefault(x => x.AttributeType.FullName == "System.Runtime.Versioning.TargetFrameworkAttribute")?
+                    .ConstructorArguments[0].Value as string)
             };
 
             foreach (var type in types)
@@ -475,10 +479,10 @@ namespace TagBites.Reflection
                 lock (assemblies)
                     assemblies.Add(assembly);
 
-                Console.WriteLine("Done {0} (loaded types: {1})", assembly.AssemblyName, assembly.Types.Count);
+                Console.WriteLine("Done {0} {1} (loaded types: {2})", assembly.AssemblyName, assembly.TargetFramework, assembly.Types.Count);
             });
 
-            return assemblies;
+            return AssemblyModelMerger.MergeVariants(assemblies.OrderBy(x => allFiles.IndexOf(x.AssemblyPath)).ToList());
         }
     }
 }

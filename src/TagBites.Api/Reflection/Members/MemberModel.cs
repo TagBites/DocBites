@@ -24,6 +24,8 @@ namespace TagBites.Reflection
         public abstract ITypeReferenceModel ResultType { get; }
         public string Name { get; internal set; }
 
+        public IList<string> Frameworks { get; internal set; }
+
         public string Summary { get; internal set; }
         public string Examples { get; internal set; }
         public string Remarks { get; internal set; }

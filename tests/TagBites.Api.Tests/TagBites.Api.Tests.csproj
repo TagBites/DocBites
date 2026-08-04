@@ -18,4 +18,12 @@
     <ProjectReference Include="..\TagBites.Api.Tests.ReferenceAssembly\TagBites.Api.Tests.ReferenceAssembly.csproj" />
   </ItemGroup>
 
+  <!-- Only the matching target of the test assembly lands in the output, multi target tests need the other one as well -->
+  <Target Name="CopyTestAssemblyVariants" AfterTargets="Build">
+    <ItemGroup>
+      <TestAssemblyVariant Include="$(TagBitesRepositoryRoot)bin\TagBites.Api.Tests.Assembly\$(Configuration)\netstandard2.0\TagBites.Api.Tests.Assembly.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TestAssemblyVariant)" DestinationFolder="$(OutputPath)netstandard2.0\" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

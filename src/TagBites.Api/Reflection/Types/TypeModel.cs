@@ -41,6 +41,17 @@ namespace TagBites.Reflection
         IList<ITypeReferenceModel> ITypeReferenceModel.Arguments => GenericParameters.Cast<ITypeReferenceModel>().ToList();
 
 
+        internal void AddMember(MemberModel member)
+        {
+            switch (member)
+            {
+                case EventModel e: Events.Add(e); break;
+                case FieldModel f: Fields.Add(f); break;
+                case PropertyModel p: Properties.Add(p); break;
+                case MethodModel m: Methods.Add(m); break;
+            }
+        }
+
         public IEnumerable<MemberModel> GetMembers()
         {
             foreach (var member in Events)

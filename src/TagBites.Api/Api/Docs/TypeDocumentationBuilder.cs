@@ -46,6 +46,8 @@ namespace TagBites.Api.Docs
                 section.AddParagraph(MarkdownText.Raw("Inheritance: " + EscapeHtml(string.Join(" → ", chain))));
             }
 
+            WriteFrameworks(section, type);
+
             // Derived
             var derived = GetDerivedTypes(type);
             if (derived.Count > 0)
@@ -86,6 +88,8 @@ namespace TagBites.Api.Docs
                     section.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Summary)));
 
                 section.AddCode(Language.ToString().ToLower(), member.GetFriendlySignature(MemberFriendlySignatureOptions.WithoutNamespaces));
+
+                WriteFrameworks(section, member);
 
                 if (!string.IsNullOrEmpty(member.Remarks))
                     section.AddSection("Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(member.Remarks)));
@@ -245,6 +249,18 @@ namespace TagBites.Api.Docs
                 link += "?";
 
             return link;
+        }
+
+        private static void WriteFrameworks(MarkdownContentElement section, MemberModel member)
+        {
+            if (member.Frameworks is not { Count: > 0 })
+                return;
+
+            // A member of a type limited to the same targets adds nothing, the type already states it
+            if (member is not TypeModel && (member.DeclaringType as TypeModel)?.Frameworks?.SequenceEqual(member.Frameworks) == true)
+                return;
+
+            section.AddParagraph("Available in: " + string.Join(", ", member.Frameworks));
         }
 
         private void WriteEnumFields(MarkdownContentElement typeSection, TypeModel type)

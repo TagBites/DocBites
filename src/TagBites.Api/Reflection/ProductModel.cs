@@ -19,9 +19,12 @@ namespace TagBites.Reflection
         {
             Parallel.ForEach(Assemblies, item =>
             {
-                var xmlFile = Path.ChangeExtension(item.AssemblyPath, ".xml");
-                if (File.Exists(xmlFile))
+                foreach (var path in item.AssemblyPaths.Count > 0 ? item.AssemblyPaths : new[] { item.AssemblyPath })
                 {
+                    var xmlFile = Path.ChangeExtension(path, ".xml");
+                    if (!File.Exists(xmlFile))
+                        continue;
+
                     var assemblyDocs = new AssemblyDocumentation();
                     assemblyDocs.ReferenceResolver = referenceResolver;
                     assemblyDocs.Load(xmlFile);
