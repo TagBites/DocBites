@@ -231,12 +231,10 @@ namespace TagBites.Api.Docs
                 if (argumentIndex > 0)
                     name = name.Substring(0, argumentIndex);
 
-                var fullName = EscapeHtml(type.GetFriendlyName(FriendlyNameOptions.Full));
+                var fullName = type.GetFriendlyName(FriendlyNameOptions.Full);
                 link = string.IsNullOrEmpty(typeUrl)
                     ? name
-                    : fullName == name
-                        ? $"[{name}]({typeUrl})"
-                        : $"[{name}]({typeUrl} '{fullName}')";
+                    : MarkdownText.Link(MarkdownText.Raw(name), typeUrl, fullName == name ? null : fullName).Markdown;
 
                 if (type.Arguments.Count > 0)
                 {

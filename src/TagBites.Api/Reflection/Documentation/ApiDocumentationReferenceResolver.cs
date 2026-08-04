@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TagBites.Text.Markdown;
 
 namespace TagBites.Reflection
 {
@@ -58,7 +59,7 @@ namespace TagBites.Reflection
             reference.SetGenericParameterNames(GetGenericParameterNames(reference, item));
 
             var name = reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
-            return $"[{name}]({url} '{reference.FullInvokable}')";
+            return MarkdownText.Link(MarkdownText.Raw(name), url, reference.FullInvokable).Markdown;
         }
 
         public void AddAssembly(AssemblyModel assembly, string apiUrlRoot, bool membersInSeparateAddress)

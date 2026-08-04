@@ -388,9 +388,9 @@ namespace TagBites.Api.Docs
             foreach (var type in items)
             {
                 var url = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
-                var link = $"[{EscapeHtml(type.GetFriendlyName())}]({url} '{EscapeHtml(type.GetFriendlyName(FriendlyNameOptions.Full))}')";
+                var link = MarkdownText.Link(MarkdownText.Raw(EscapeHtml(type.GetFriendlyName())), url, type.GetFriendlyName(FriendlyNameOptions.Full));
 
-                table.WithRow(MarkdownText.Raw(link), string.IsNullOrEmpty(type.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(type.Summary)));
+                table.WithRow(link, string.IsNullOrEmpty(type.Summary) ? MarkdownText.Empty : MarkdownText.Raw(EscapeHtml(type.Summary)));
             }
         }
 
