@@ -91,7 +91,10 @@ namespace TagBites.Reflection
                 return "@@code@@" + (codeBlocks.Count - 1) + "@@code@@";
             }, RegexOptions.Singleline);
 
-            xml = Regex.Replace(xml, @"<para\s*/>", Environment.NewLine);
+            // Breaks survive the flattening as markers, the lines they separate are joined into one text first
+            xml = Regex.Replace(xml, @"<br\s*/?>", "@@break@@");
+            xml = Regex.Replace(xml, @"<para\s*/>|<para>|<\/para>", "@@paragraph@@");
+
             xml = Regex.Replace(xml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
             xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
             xml = Regex.Replace(xml, @"<c>([^<]*)<\/c>", x => $"`{x.Groups[1].Value}`");
@@ -103,7 +106,10 @@ namespace TagBites.Reflection
             for (var i = 0; i < codeBlocks.Count; i++)
                 text = text.Replace("@@code@@" + i + "@@code@@", "\n```csharp\n" + FormatCodeBlock(codeBlocks[i]) + "\n```\n");
 
-            return text;
+            text = Regex.Replace(text, @"\s*@@break@@\s*", "  \n");
+            text = Regex.Replace(text, @"\s*@@paragraph@@\s*", "\n\n");
+
+            return text.Trim();
         }
         private static string FormatCodeBlock(string code)
         {
