@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DocBites.Core\DocBites.Core.csproj" />
+    <ProjectReference Include="..\DocBites.Tests.Assembly\DocBites.Tests.Assembly.csproj" />
+    <ProjectReference Include="..\DocBites.Tests.ReferenceAssembly\DocBites.Tests.ReferenceAssembly.csproj" />
+  </ItemGroup>
+
+  <!-- Only the matching target of the test assembly lands in the output, multi target tests need the other one as well -->
+  <Target Name="CopyTestAssemblyVariants" AfterTargets="Build">
+    <ItemGroup>
+      <TestAssemblyVariant Include="$(TagBitesRepositoryRoot)bin\DocBites.Tests.Assembly\$(Configuration)\netstandard2.0\DocBites.Tests.Assembly.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TestAssemblyVariant)" DestinationFolder="$(OutputPath)netstandard2.0\" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

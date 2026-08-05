@@ -1,5 +1,3 @@
 <Project>
   <Import Project="Sdk.props" Sdk="TagBites.Sdk" />
-  <Import Condition="exists('Version.props')" Project="Version.props" />
-  <Import Condition="exists('Licensing.props')" Project="Licensing.props" />
 </Project>
