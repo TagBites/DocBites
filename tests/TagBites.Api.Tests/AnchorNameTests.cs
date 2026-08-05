@@ -20,11 +20,11 @@ namespace TagBites.Api.Tests
         }
 
         [Theory]
-        [InlineData("M:TagBites.Text.Markdown.MarkdownContentElement.AddCode(System.String,System.String)", "addcode(system-string-system-string)")]
-        [InlineData("M:TagBites.Text.Markdown.MarkdownContentElement.AddCore``1(``0)", "addcore-1(-0)")]
-        [InlineData("P:TagBites.Text.Markdown.MarkdownText.Empty", "empty")]
-        [InlineData("M:TagBites.Text.Markdown.MarkdownText.op_Implicit(System.String)~TagBites.Text.Markdown.MarkdownText", "op-implicit(system-string)-tagbites-text-markdown-markdowntext")]
-        public void MemberAnchorSkipsDeclaringType(string signature, string expected)
+        [InlineData("M:TagBites.Text.Markdown.MarkdownContentElement.AddCode(System.String,System.String)", "tagbites-text-markdown-markdowncontentelement-addcode(system-string-system-string)")]
+        [InlineData("M:TagBites.Text.Markdown.MarkdownContentElement.AddCore``1(``0)", "tagbites-text-markdown-markdowncontentelement-addcore-1(-0)")]
+        [InlineData("P:TagBites.Text.Markdown.MarkdownText.Empty", "tagbites-text-markdown-markdowntext-empty")]
+        [InlineData("M:TagBites.Text.Markdown.MarkdownText.op_Implicit(System.String)~TagBites.Text.Markdown.MarkdownText", "tagbites-text-markdown-markdowntext-op-implicit(system-string)-tagbites-text-markdown-markdowntext")]
+        public void MemberAnchorRepeatsFullName(string signature, string expected)
         {
             AssemblyDocumentationMemberSignature.TryParse(signature, out var reference);
             Assert.Equal(expected, ApiDocumentationReferenceResolver.GetMemberAnchorName(reference));
