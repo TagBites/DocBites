@@ -44,11 +44,6 @@ namespace TagBites.Reflection
             var model = new AssemblyModel
             {
                 AssemblyName = assembly.Name.Name,
-                Version = assembly.Name.Version.ToString(),
-                FullVersion = mainModule.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName == "System.Reflection.AssemblyInformationalVersionAttribute")?.ConstructorArguments[0].Value as string,
-                PublicKeyToken = string.Concat(assembly.Name.PublicKeyToken.Select(x => x.ToString("x2"))),
-                Culture = assembly.Name.Culture,
-                ProcessorArchitecture = mainModule.Architecture.ToString(),
                 TargetFramework = TargetFrameworkName.FromMetadata(assembly.CustomAttributes
                     .FirstOrDefault(x => x.AttributeType.FullName == "System.Runtime.Versioning.TargetFrameworkAttribute")?
                     .ConstructorArguments[0].Value as string)
@@ -56,11 +51,6 @@ namespace TagBites.Reflection
 
             foreach (var type in types)
             {
-                // TODO
-                if (type.FullName.StartsWith("Amag.Services.WSInternal.")
-                    || type.FullName.StartsWith("Amag.Services.WS."))
-                    continue;
-
                 // Microsoft.Xml.Serialization.GeneratedAssembly
                 if (type.Namespace?.StartsWith("Microsoft.Xml.Serialization.GeneratedAssembly") == true)
                     continue;

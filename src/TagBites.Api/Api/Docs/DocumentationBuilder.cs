@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using TagBites.Indexes;
 using TagBites.IO;
 using TagBites.Reflection;
 using TagBites.Text.Markdown;
@@ -32,22 +31,16 @@ namespace TagBites.Api.Docs
         }
 
 
-        public void BuildDocumentation(IFileSystemContainer container, string searchIndexOutput)
+        public void BuildDocumentation(IFileSystemContainer container)
         {
-            var searchIndex = !string.IsNullOrWhiteSpace(searchIndexOutput)
-                ? new SearchIndexBuilder(searchIndexOutput)
-                : null;
-
-            try
+            // Docs
+            if (!string.IsNullOrEmpty(DocsDirectory) && Directory.Exists(DocsDirectory))
             {
-                // Docs
-                if (!string.IsNullOrEmpty(DocsDirectory) && Directory.Exists(DocsDirectory))
-                {
-                    DocsDirectory = Path.GetFullPath(DocsDirectory);
-                    BuildDocsFiles(container, searchIndex);
-                }
+                DocsDirectory = Path.GetFullPath(DocsDirectory);
+                BuildDocsFiles(container);
+            }
 
-                // Create Index
+            // Create Index
                 var includes = !string.IsNullOrEmpty(MenuFilterFileName) && File.Exists(MenuFilterFileName)
                     ? new HashSet<string>(File.ReadLines(MenuFilterFileName).Select(x => x.Trim()))
                     : null;
@@ -92,28 +85,10 @@ namespace TagBites.Api.Docs
 
                         using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(fileContent)))
                             container.WriteFileAsync("api/" + fileName, ms).Wait();
-
-                        // Search
-                        if (searchIndex != null)
-                        {
-                            var url = ApiReferenceResolver.Resolve(null, type.GetDocsSignature(), false);
-                            searchIndex.Index(url, TypeDocumentationBuilder.GetTypeTitle(type), ToPlainText(TypeDocumentationBuilder.GetTypeText(type)));
-
-                            foreach (var member in type.GetMembers())
-                            {
-                                url = ApiReferenceResolver.Resolve(null, member.GetDocsSignature(), false);
-                                searchIndex.Index(url, TypeDocumentationBuilder.GetMemberTitle(member), ToPlainText(TypeDocumentationBuilder.GetMemberText(member)));
-                            }
-                        }
                     }
-            }
-            finally
-            {
-                searchIndex?.Dispose();
-            }
         }
 
-        private void BuildDocsFiles(IFileSystemContainer container, SearchIndexBuilder searchIndex)
+        private void BuildDocsFiles(IFileSystemContainer container)
         {
             // Docs files live outside the api directory, relative api links need a path prefix
             var relativeResolver = ApiReferenceResolver as ApiDocumentationReferenceResolver;
@@ -122,7 +97,7 @@ namespace TagBites.Api.Docs
 
             try
             {
-                BuildDocsFilesCore(container, searchIndex);
+                BuildDocsFilesCore(container);
             }
             finally
             {
@@ -130,7 +105,7 @@ namespace TagBites.Api.Docs
                     relativeResolver.RelativeUrlPrefix = string.Empty;
             }
         }
-        private void BuildDocsFilesCore(IFileSystemContainer container, SearchIndexBuilder searchIndex)
+        private void BuildDocsFilesCore(IFileSystemContainer container)
         {
             DocsDirectory = DocsDirectory.ToLower();
 
@@ -159,18 +134,12 @@ namespace TagBites.Api.Docs
             }
 
             // Write
-            foreach (var (_, containerPath, url, title, text) in files)
+            foreach (var (_, containerPath, _, _, text) in files)
             {
                 var text2 = ReplaceXrefs(text);
 
                 using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(text2)))
                     container.WriteFileAsync(containerPath, ms).Wait();
-
-                if (searchIndex != null)
-                {
-                    var context = ToPlainText(text2);
-                    searchIndex.Index(url, title, context);
-                }
             }
 
             // Index
@@ -396,9 +365,5 @@ namespace TagBites.Api.Docs
 
         private static string EscapeHtml(string html) => TypeDocumentationBuilder.EscapeHtml(html);
 
-        private string ToPlainText(string text)
-        {
-            return Markdig.Markdown.ToPlainText(text);
-        }
     }
 }

@@ -44,15 +44,11 @@ namespace TagBites.Reflection
             if (UseRelativeUrls && item != null)
                 urlRoot = RelativeUrlPrefix ?? string.Empty;
 
-            var membersInSeparateAddress = item?.MembersInSeparateAddress ?? false;
-
             var anchor = GetAnchorName(reference.SignatureWithoutKind);
 
             var url = reference.Kind == AssemblyDocumentationMemberKind.Type
                 ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}"
-                : membersInSeparateAddress
-                    ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}#{anchor}"
-                    : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{anchor}";
+                : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{anchor}";
             if (!withName)
                 return url;
 
@@ -62,14 +58,14 @@ namespace TagBites.Reflection
             return MarkdownText.Link(MarkdownText.Raw(name), url, reference.FullInvokable).Markdown;
         }
 
-        public void AddAssembly(AssemblyModel assembly, string apiUrlRoot, bool membersInSeparateAddress)
+        public void AddAssembly(AssemblyModel assembly, string apiUrlRoot)
         {
             if (assembly == null)
                 throw new ArgumentNullException(nameof(assembly));
 
             apiUrlRoot = CorrectUrlRoot(apiUrlRoot, nameof(apiUrlRoot));
 
-            var item = new AssemblyItem(assembly, apiUrlRoot, membersInSeparateAddress);
+            var item = new AssemblyItem(assembly, apiUrlRoot);
 
             lock (_items)
                 _items.Add(item);
@@ -167,7 +163,6 @@ namespace TagBites.Reflection
 
             public AssemblyModel Assembly { get; }
             public string ApiUrlRoot { get; }
-            public bool MembersInSeparateAddress { get; }
 
             public HashSet<string> Types
             {
@@ -211,11 +206,10 @@ namespace TagBites.Reflection
                 }
             }
 
-            public AssemblyItem(AssemblyModel assembly, string apiUrlRoot, bool membersInSeparateAddress)
+            public AssemblyItem(AssemblyModel assembly, string apiUrlRoot)
             {
                 Assembly = assembly;
                 ApiUrlRoot = apiUrlRoot;
-                MembersInSeparateAddress = membersInSeparateAddress;
             }
         }
     }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using TagBites.Reflection;
 using TagBites.Text.Markdown;
 
@@ -10,8 +9,6 @@ namespace TagBites.Api.Docs
     {
         private Dictionary<string, TypeModel> _typeMap;
         private Dictionary<string, List<TypeModel>> _derivedMap;
-
-        private bool HideInternalAccess { get; } = true;
 
         public CodeLanguage Language { get; set; } = CodeLanguageProvider.Default.Name;
         public IApiDocumentationReferenceResolver ApiReferenceResolver { get; set; }
@@ -168,53 +165,6 @@ namespace TagBites.Api.Docs
             }
         }
 
-        public static string GetTypeTitle(TypeModel member)
-        {
-            return member.GetFriendlyName();
-        }
-        public static string GetTypeText(TypeModel member)
-        {
-            var sb = new StringBuilder();
-
-            if (!string.IsNullOrEmpty(member.Summary))
-                sb.Append(member.Summary);
-
-            return sb.ToString();
-        }
-
-        public static string GetMemberTitle(MemberModel member)
-        {
-            var name = member.GetFriendlyName(FriendlyNameOptions.Normal);
-            var idx = name.IndexOf('(');
-
-            return member.DeclaringType.GetFriendlyName() + "." + (idx < 0 ? name : name.Substring(0, idx));
-        }
-        public static string GetMemberText(MemberModel member)
-        {
-            var sb = new StringBuilder();
-
-            if (!string.IsNullOrEmpty(member.Summary))
-                sb.Append(member.Summary);
-
-            if (member is MethodModel m && m.Parameters.Count > 0 && m.Parameters.Any(x => !string.IsNullOrEmpty(x.Summary)))
-            {
-                if (sb.Length > 0)
-                    sb.Append(' ');
-
-                sb.Append("Parameters: ");
-
-                for (var i = 0; i < m.Parameters.Count; i++)
-                {
-                    if (i > 0)
-                        sb.Append("; ");
-
-                    var p = m.Parameters[i];
-                    sb.AppendFormat("{0} - {1}", p.Name, p.Summary);
-                }
-            }
-
-            return sb.ToString();
-        }
 
         private string GetTypeLink(ITypeReferenceModel type)
         {

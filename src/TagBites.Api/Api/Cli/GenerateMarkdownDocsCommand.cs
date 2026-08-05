@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using CommandLine;
-using Lucene.Net.Support;
 using TagBites.Api.Docs;
 using TagBites.IO;
 using TagBites.Reflection;
@@ -23,15 +22,6 @@ namespace TagBites.Api.Cli
 
         [Option('d', "docs", HelpText = "Docs directory")]
         public string Docs { get; set; }
-
-        //[Option('s', "separate", HelpText = "Members in separate files")]
-        //public bool MembersInSeparateFiles { get; set; }
-
-        //[Option('n', "np", HelpText = "Nuget package")]
-        //public string NugetPackage { get; set; }
-
-        [Option('s', "sio", HelpText = "Search index output file name")]
-        public string SearchIndexOutput { get; set; }
 
         [Required]
         [Option('u', "url", HelpText = "API root url")]
@@ -78,12 +68,13 @@ namespace TagBites.Api.Cli
 
             // Load product
             var product = new ProductModel { Name = ProductName, Version = ProductVersion };
-            product.Assemblies.AddRange(AssemblyAnalyzer.LoadAssemblies(Input));
+            foreach (var assembly in AssemblyAnalyzer.LoadAssemblies(Input))
+                product.Assemblies.Add(assembly);
 
             // Load documentation
             var referenceResolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = RelativeLinks };
 
-            Parallel.ForEach(product.Assemblies, assembly => referenceResolver.AddAssembly(assembly, ApiRootUrl, false));
+            Parallel.ForEach(product.Assemblies, assembly => referenceResolver.AddAssembly(assembly, ApiRootUrl));
             product.LoadDocumentation(referenceResolver);
 
             Console.WriteLine("Documentation loaded");
@@ -97,7 +88,7 @@ namespace TagBites.Api.Cli
 
             Console.WriteLine("Creating documentation ...");
             using (var container = containerCreator())
-                build.BuildDocumentation(container, SearchIndexOutput);
+                build.BuildDocumentation(container);
 
             Console.WriteLine("Done.");
         }

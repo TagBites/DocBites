@@ -12,15 +12,6 @@ namespace TagBites.Reflection
         public string AssemblyName { get; internal set; }
         public string TargetFramework { get; internal set; }
         public IList<string> Frameworks { get; } = new List<string>();
-        public string Version { get; internal set; }
-        public string FullVersion { get; internal set; }
-        public string PublicKeyToken { get; internal set; }
-        public string Culture { get; internal set; }
-        public string ProcessorArchitecture { get; internal set; }
-
-        public bool InGac { get; set; }
-        public bool IsFasade { get; set; }
-
         public IList<TypeModel> Types { get; } = new List<TypeModel>();
 
 
