@@ -45,6 +45,12 @@ namespace TagBites.Api.Cli
         [Option('r', "relative", HelpText = "Use relative links between api pages")]
         public bool RelativeLinks { get; set; }
 
+        [Option('p', "product", HelpText = "Product name written on every page")]
+        public string ProductName { get; set; }
+
+        [Option("pv", HelpText = "Product version written next to its name")]
+        public string ProductVersion { get; set; }
+
         [Option("h1", HelpText = "Start type pages with a h1 title header")]
         public bool TitleHeaders { get; set; }
 
@@ -71,7 +77,7 @@ namespace TagBites.Api.Cli
             }
 
             // Load product
-            var product = new ProductModel();
+            var product = new ProductModel { Name = ProductName, Version = ProductVersion };
             product.Assemblies.AddRange(AssemblyAnalyzer.LoadAssemblies(Input));
 
             // Load documentation

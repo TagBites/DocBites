@@ -30,7 +30,21 @@ namespace TagBites.Api.Docs
                 ? (MarkdownContentElement)document.AddSection(type.GetFriendlyName(Language))
                 : document;
 
-            section.AddParagraph("Namespace: " + MarkdownText.Bold(type.GetFriendlyNamespace(true, Language)) + MarkdownText.LineBreak + "Assembly: " + MarkdownText.Bold(type.Assembly.Name));
+            var header = "Namespace: " + MarkdownText.Bold(type.GetFriendlyNamespace(true, Language))
+                + MarkdownText.LineBreak + "Assembly: " + MarkdownText.Bold(type.Assembly.Name);
+
+            if (!string.IsNullOrEmpty(Product?.Name))
+            {
+                var name = string.IsNullOrEmpty(Product.Version)
+                    ? Product.Name
+                    : Product.Name + " v. " + Product.Version;
+                var address = "https://www.nuget.org/packages/" + Product.Name
+                    + (string.IsNullOrEmpty(Product.Version) ? string.Empty : "/" + Product.Version);
+
+                header += MarkdownText.LineBreak + "Product: " + MarkdownText.Link(name, address);
+            }
+
+            section.AddParagraph(header);
 
             if (!string.IsNullOrEmpty(type.Summary))
                 section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
