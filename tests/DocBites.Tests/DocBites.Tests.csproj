@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DocBites.Core\DocBites.Core.csproj" />
+    <ProjectReference Include="..\..\src\DocBites\DocBites.csproj" />
     <ProjectReference Include="..\DocBites.Tests.Assembly\DocBites.Tests.Assembly.csproj" />
     <ProjectReference Include="..\DocBites.Tests.ReferenceAssembly\DocBites.Tests.ReferenceAssembly.csproj" />
   </ItemGroup>

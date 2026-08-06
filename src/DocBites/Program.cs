@@ -1,34 +1,36 @@
 using System;
-using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
 using System.Threading.Tasks;
-using DocBites.Docs;
-using DocBites.Reflection;
-using TagBites.IO;
-using TagBites.IO.Zip;
+using DocBites.Nuget;
 
 namespace DocBites
 {
     class Program
     {
-        static int Main(string[] args)
+        static async Task<int> Main(string[] args)
         {
             var input = new Argument<string[]>("input")
             {
-                Description = "Assembly files, a file name may contain a wildcard",
+                Description = "Assembly files, a file name may contain a wildcard. With --packages, package identifiers, each with an optional version after @",
                 Arity = ArgumentArity.OneOrMore
             };
-            // Every token that matches no option lands in the argument, an unknown option would be read as a file name
-            input.Validators.Add(x =>
+            var packages = new Option<bool>("--packages", "-n")
             {
-                foreach (var token in x.Tokens)
-                    if (token.Value.StartsWith('-'))
-                        x.AddError($"Unrecognized option '{token.Value}'.");
-                    else if (token.Value.IndexOfAny(['*', '?']) < 0 && !File.Exists(token.Value))
-                        x.AddError($"Input '{token.Value}' does not exist.");
-            });
-
+                Description = "Read the arguments as package identifiers and download them from the feed"
+            };
+            var feed = new Option<string>("--feed")
+            {
+                Description = $"Address of the NuGet service index [default: {NugetFeed.DefaultServiceIndexUrl}]"
+            };
+            var feedUser = new Option<string>("--feed-user")
+            {
+                Description = "User name sent to the feed next to the token"
+            };
+            var feedToken = new Option<string>("--feed-token")
+            {
+                Description = "Token sent to the feed, used as the password of a basic authorization header"
+            };
             var output = new Option<string>("--output", "-o")
             {
                 Description = "Output directory, or a file name ending with .zip",
@@ -59,79 +61,51 @@ namespace DocBites
                 Description = "File with full type names listed in the index, one per line"
             };
 
+            input.Validators.Add(x =>
+            {
+                foreach (var token in x.Tokens)
+                    if (token.Value.StartsWith('-'))
+                        x.AddError($"Unrecognized option '{token.Value}'.");
+                    else if (!x.GetValue(packages) && token.Value.IndexOfAny(['*', '?']) < 0 && !File.Exists(token.Value))
+                        x.AddError($"Input '{token.Value}' does not exist.");
+            });
+
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, output, url, product, productVersion, titleHeader, includeHidden, menuFilter
+                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, titleHeader, includeHidden, menuFilter
             };
 
-            command.SetAction(x =>
+            command.SetAction(async (x, token) =>
             {
+                var generate = new GenerateDocumentationCommand
+                {
+                    Input = x.GetValue(input),
+                    InputIsPackages = x.GetValue(packages),
+                    Feed = x.GetValue(feed),
+                    FeedUser = x.GetValue(feedUser),
+                    FeedToken = x.GetValue(feedToken),
+                    Output = x.GetValue(output),
+                    Url = x.GetValue(url),
+                    ProductName = x.GetValue(product),
+                    ProductVersion = x.GetValue(productVersion),
+                    TitleHeader = x.GetValue(titleHeader),
+                    IncludeHidden = x.GetValue(includeHidden),
+                    MenuFilterFileName = x.GetValue(menuFilter)
+                };
+
                 try
                 {
-                    Generate(
-                        x.GetValue(input),
-                        x.GetValue(output),
-                        x.GetValue(url),
-                        x.GetValue(product),
-                        x.GetValue(productVersion),
-                        x.GetValue(titleHeader),
-                        x.GetValue(includeHidden),
-                        x.GetValue(menuFilter));
-
+                    await generate.ExecuteAsync(token);
                     return 0;
                 }
-                catch (FileNotFoundException e)
+                catch (Exception e) when (e is FileNotFoundException or NugetPackageException)
                 {
                     Console.Error.WriteLine(e.Message);
                     return 1;
                 }
             });
 
-            return command.Parse(args).Invoke();
-        }
-
-        private static void Generate(IEnumerable<string> input, string output, string url, string product, string productVersion, bool titleHeader, bool includeHidden, string menuFilter)
-        {
-            var model = new ProductModel { Name = product, Version = productVersion };
-            foreach (var assembly in AssemblyAnalyzer.LoadAssemblies(input))
-                model.Assemblies.Add(assembly);
-
-            var resolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = string.IsNullOrEmpty(url) };
-
-            Parallel.ForEach(model.Assemblies, x => resolver.AddAssembly(x, url));
-            model.LoadDocumentation(resolver);
-
-            Console.WriteLine("Documentation loaded.");
-
-            var builder = new DocumentationBuilder(model, resolver)
-            {
-                MenuFilterFileName = menuFilter,
-                TitleHeaders = titleHeader,
-                IncludeHidden = includeHidden
-            };
-
-            using (var fileSystem = OpenOutput(output, out var directory))
-                builder.BuildDocumentation(directory);
-
-            Console.WriteLine("Documentation written to {0}.", output);
-        }
-        private static IDisposable OpenOutput(string output, out DirectoryLink directory)
-        {
-            if (!output.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                directory = FileSystem.Local.GetDirectory(output);
-
-                if (!directory.Exists)
-                    directory.Create();
-
-                return null;
-            }
-
-            File.Delete(output);
-
-            var fileSystem = ZipFileSystem.Create(output);
-            directory = fileSystem.GetDirectory("/");
-            return fileSystem;
+            return await command.Parse(args).InvokeAsync();
         }
     }
 }

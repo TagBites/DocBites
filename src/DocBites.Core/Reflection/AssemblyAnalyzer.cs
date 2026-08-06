@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Mono.Cecil;
+using TagBites.IO;
 
 namespace DocBites.Reflection
 {
@@ -21,22 +22,29 @@ namespace DocBites.Reflection
 
         public AssemblyModel Analyze(string fileName)
         {
-            if (fileName == null)
-                throw new ArgumentNullException(nameof(fileName));
+            ArgumentNullException.ThrowIfNull(fileName);
 
-            // The analysis materializes the whole model, the definition only keeps the file open
-            using var definition = AssemblyDefinition.ReadAssembly(fileName);
+            return Analyze(FileSystem.Local.GetFile(fileName));
+        }
+        public AssemblyModel Analyze(FileLink file)
+        {
+            ArgumentNullException.ThrowIfNull(file);
 
-            var assembly = Analyze(definition);
-            assembly.AssemblyPath = fileName;
-            assembly.TargetFramework ??= TargetFrameworkName.FromDirectory(fileName);
+            // Cecil reads the assembly back and forth, which an archive entry stream does not allow
+            using var content = new MemoryStream();
+            file.Read(content);
+            content.Position = 0;
+
+            var assembly = Analyze(content);
+            assembly.File = file;
+            assembly.TargetFramework ??= TargetFrameworkName.FromDirectory(file.FullName);
             return assembly;
         }
         public AssemblyModel Analyze(Stream stream)
         {
-            if (stream == null)
-                throw new ArgumentNullException(nameof(stream));
+            ArgumentNullException.ThrowIfNull(stream);
 
+            // The analysis materializes the whole model, the definition only keeps the stream open
             using var definition = AssemblyDefinition.ReadAssembly(stream);
 
             return Analyze(definition);
@@ -466,10 +474,17 @@ namespace DocBites.Reflection
 
         public static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources)
         {
+            ArgumentNullException.ThrowIfNull(sources);
+
+            return LoadAssemblies(ResolveFiles(sources).Select(FileSystem.Local.GetFile).ToList());
+        }
+        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files)
+        {
+            ArgumentNullException.ThrowIfNull(files);
+
+            var allFiles = files.ToList();
             var assemblies = new List<AssemblyModel>();
             var analyzer = new AssemblyAnalyzer();
-
-            var allFiles = ResolveFiles(sources);
 
             Parallel.ForEach(allFiles, file =>
             {
@@ -481,7 +496,7 @@ namespace DocBites.Reflection
                 Console.WriteLine("Done {0} {1} (loaded types: {2})", assembly.AssemblyName, assembly.TargetFramework, assembly.Types.Count);
             });
 
-            return AssemblyModelMerger.MergeVariants(assemblies.OrderBy(x => allFiles.IndexOf(x.AssemblyPath)).ToList());
+            return AssemblyModelMerger.MergeVariants(assemblies.OrderBy(x => allFiles.IndexOf(x.File)).ToList());
         }
         private static List<string> ResolveFiles(IEnumerable<string> sources)
         {

@@ -25,6 +25,12 @@ namespace DocBites.Reflection
 
             Load(XDocument.Load(assemblyDocumentationXmlFileName));
         }
+        public void Load(System.IO.Stream assemblyDocumentationXml)
+        {
+            ArgumentNullException.ThrowIfNull(assemblyDocumentationXml);
+
+            Load(XDocument.Load(assemblyDocumentationXml));
+        }
         public void Load(XDocument assemblyDocumentationXml)
         {
             if (assemblyDocumentationXml == null)

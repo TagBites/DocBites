@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using TagBites.IO;
 
 namespace DocBites.Reflection
 {
@@ -18,15 +18,17 @@ namespace DocBites.Reflection
         {
             Parallel.ForEach(Assemblies, item =>
             {
-                foreach (var path in item.AssemblyPaths.Count > 0 ? item.AssemblyPaths : new[] { item.AssemblyPath })
+                foreach (var file in item.Files.Count > 0 ? item.Files : new[] { item.File })
                 {
-                    var xmlFile = Path.ChangeExtension(path, ".xml");
-                    if (!File.Exists(xmlFile))
+                    var documentationFile = file.Parent.GetFile(file.NameWithoutExtension + ".xml");
+                    if (!documentationFile.Exists)
                         continue;
 
                     var assemblyDocs = new AssemblyDocumentation();
                     assemblyDocs.ReferenceResolver = referenceResolver;
-                    assemblyDocs.Load(xmlFile);
+
+                    using (var stream = documentationFile.OpenRead())
+                        assemblyDocs.Load(stream);
 
                     if (assemblyDocs.AssemblyName == item.AssemblyName)
                         item.LoadDocumentation(assemblyDocs);

@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TagBites.IO;
 
 namespace DocBites.Reflection
 {
     public sealed class AssemblyModel
     {
-        public string AssemblyPath { get; set; }
-        public IList<string> AssemblyPaths { get; } = new List<string>();
+        public FileLink File { get; set; }
+        public IList<FileLink> Files { get; } = new List<FileLink>();
 
         public string AssemblyName { get; internal set; }
         public string TargetFramework { get; internal set; }

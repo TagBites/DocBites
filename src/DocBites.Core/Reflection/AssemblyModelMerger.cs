@@ -20,7 +20,7 @@ namespace DocBites.Reflection
 
         private static AssemblyModel Single(AssemblyModel assembly)
         {
-            assembly.AssemblyPaths.Add(assembly.AssemblyPath);
+            assembly.Files.Add(assembly.File);
 
             if (!string.IsNullOrEmpty(assembly.TargetFramework))
                 assembly.Frameworks.Add(assembly.TargetFramework);
@@ -34,7 +34,7 @@ namespace DocBites.Reflection
 
             foreach (var variant in variants)
             {
-                model.AssemblyPaths.Add(variant.AssemblyPath);
+                model.Files.Add(variant.File);
 
                 if (!string.IsNullOrEmpty(variant.TargetFramework))
                     model.Frameworks.Add(variant.TargetFramework);

@@ -32,4 +32,11 @@
     <PackageReference Include="TagBites.IO.Zip" Version="2.1.0" />
   </ItemGroup>
 
+  <!-- Internals -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>DocBites.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
 </Project>
