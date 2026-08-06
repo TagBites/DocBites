@@ -8,6 +8,8 @@ namespace DocBites.Reflection
 {
     public class AssemblyDocumentation
     {
+        private static readonly string[] s_sectionElements = { "returns", "value", "param", "typeparam", "exception", "remarks", "example" };
+
         private readonly Dictionary<string, AssemblyDocumentationMember> _members = new Dictionary<string, AssemblyDocumentationMember>();
 
         public IApiDocumentationReferenceResolver ReferenceResolver { get; set; }
@@ -40,19 +42,21 @@ namespace DocBites.Reflection
                 if (!AssemblyDocumentationMemberSignature.TryParse(signature, out var s))
                     continue;
 
+                LiftMisplacedSections(xMember);
+
                 var summary = GetElementText(s, xMember.Element("summary"));
                 var remarks = GetElementText(s, xMember.Element("remarks"));
                 var examples = GetElementText(s, xMember.Element("example"));
                 var returns = GetElementText(s, xMember.Element("returns") ?? xMember.Element("value"));
                 var parameters = xMember.Elements("param")
-                    .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), y.Value.Trim()))
+                    .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), GetElementText(s, y)))
                     .Where(x => !string.IsNullOrEmpty(x.Item1) && !string.IsNullOrEmpty(x.Item2))
                     .GroupBy(x => x.Item1)
                     .Select(x => new AssemblyDocumentationParameter(x.Key, string.Join(" ", x.Select(y => y.Item2))))
                     .ToList();
 
                 var typeParameters = xMember.Elements("typeparam")
-                    .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), y.Value.Trim()))
+                    .Select(y => Tuple.Create(y.Attribute("name")?.Value.Trim(), GetElementText(s, y)))
                     .Where(x => !string.IsNullOrEmpty(x.Item1) && !string.IsNullOrEmpty(x.Item2))
                     .GroupBy(x => x.Item1)
                     .Select(x => new AssemblyDocumentationParameter(x.Key, string.Join(" ", x.Select(y => y.Item2))))
@@ -109,6 +113,20 @@ namespace DocBites.Reflection
             if (member.Exceptions.Count == 0)
                 member.Exceptions = source.Exceptions;
         }
+        private static void LiftMisplacedSections(XElement member)
+        {
+            // A section nested in the summary is copied to the output file as it stands, the compiler does not move it
+            var summary = member.Element("summary");
+            if (summary == null)
+                return;
+
+            foreach (var name in s_sectionElements)
+                foreach (var section in summary.Descendants(name).ToList())
+                {
+                    section.Remove();
+                    member.Add(section);
+                }
+        }
         private string GetElementText(AssemblyDocumentationMemberSignature member, XElement element)
         {
             if (element == null)
@@ -129,10 +147,34 @@ namespace DocBites.Reflection
             xml = Regex.Replace(xml, @"<br\s*/?>", "@@break@@");
             xml = Regex.Replace(xml, @"<para\s*/>|<para>|<\/para>", "@@paragraph@@");
 
-            xml = Regex.Replace(xml, @"<see cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
-            xml = Regex.Replace(xml, @"<seealso cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
+            // Lists
+            var ordered = Regex.IsMatch(xml, @"<list[^>]*type=""number""");
+            xml = Regex.Replace(xml, @"<listheader>.*?<\/listheader>", string.Empty, RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<item>\s*(?:<term>(?<term>.*?)<\/term>)?\s*(?:<description>)?(?<text>.*?)(?:<\/description>)?\s*<\/item>", x =>
+            {
+                var term = x.Groups["term"].Value.Trim();
+                var text = x.Groups["text"].Value.Trim();
+
+                return "@@line@@" + (ordered ? "1. " : "- ") + (term.Length > 0 ? $"**{term}** - {text}" : text);
+            }, RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<\/?list[^>]*>", "@@paragraph@@");
+
+            // References
+            xml = Regex.Replace(xml, @"<see\s+cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
+            xml = Regex.Replace(xml, @"<see\s+cref=""([^\""]*)""\s*>.*?<\/see>", x => ResolveSeeElement(member, x), RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<seealso\s+cref=""([^\""]*)""\s*\/>", x => ResolveSeeElement(member, x));
+            xml = Regex.Replace(xml, @"<(?:see|a)\s+href=""([^\""]*)""\s*>(.*?)<\/(?:see|a)>", x => $"[{x.Groups[2].Value.Trim()}]({x.Groups[1].Value})", RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<see\s+(?:langword|paramref)=""([^\""]*)""\s*\/?>", x => $"`{x.Groups[1].Value}`");
+
+            // Inline markup
             xml = Regex.Replace(xml, @"<c>([^<]*)<\/c>", x => $"`{x.Groups[1].Value}`");
-            xml = Regex.Replace(xml, @"<(type)*paramref name=""([^\""]*)""\s*\/>", x => $"`{x.Groups[2].Value}`");
+            xml = Regex.Replace(xml, @"<(?:type)?paramref\s+name=""([^\""]*)""\s*(?:\/>|>.*?<\/(?:type)?paramref>)", x => $"`{x.Groups[1].Value}`", RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<(?:b|strong)>(.*?)<\/(?:b|strong)>", x => $"**{x.Groups[1].Value}**", RegexOptions.Singleline);
+            xml = Regex.Replace(xml, @"<(?:i|em)>(.*?)<\/(?:i|em)>", x => $"*{x.Groups[1].Value}*", RegexOptions.Singleline);
+
+            // Anything left is unknown or malformed markup, its text is kept and the tag dropped
+            xml = Regex.Replace(xml, @"<\/?[a-zA-Z][^>]*>", string.Empty);
+
             xml = System.Net.WebUtility.HtmlDecode(xml);
 
             var text = string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
@@ -141,6 +183,7 @@ namespace DocBites.Reflection
                 text = text.Replace("@@code@@" + i + "@@code@@", "\n```csharp\n" + FormatCodeBlock(codeBlocks[i]) + "\n```\n");
 
             text = Regex.Replace(text, @"\s*@@break@@\s*", "  \n");
+            text = Regex.Replace(text, @"\s*@@line@@\s*", "\n");
             text = Regex.Replace(text, @"\s*@@paragraph@@\s*", "\n\n");
 
             return text.Trim();

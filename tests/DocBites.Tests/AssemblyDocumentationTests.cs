@@ -56,6 +56,36 @@ namespace DocBites.Tests
         }
 
         [Fact]
+        public void LangwordAndHrefTags()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Text.Raw(System.String)""><summary>Returns <see langword=""null""/> for an empty text, see <see href=""https://commonmark.org"">CommonMark</see>.</summary></member>");
+            Assert.Equal("Returns `null` for an empty text, see [CommonMark](https://commonmark.org).", member.Summary);
+        }
+
+        [Fact]
+        public void ListTag()
+        {
+            var member = LoadMember(@"<member name=""T:Markdown.Format""><summary>Kinds.</summary><remarks>Supported:<list type=""bullet""><item><description>Markdown</description></item><item><term>Plain</term><description>text only</description></item></list>End.</remarks></member>");
+            Assert.Equal("Supported:\n\n- Markdown\n- **Plain** - text only\n\nEnd.", member.Remarks);
+        }
+
+        [Fact]
+        public void UnknownTagKeepsItsText()
+        {
+            var member = LoadMember(@"<member name=""M:Markdown.Text.Write""><summary>The value of the <cref name=""Task{TResult}"" /> parameter contains <note>the result</note>.</summary></member>");
+            Assert.Equal("The value of the  parameter contains the result.", member.Summary);
+        }
+
+        [Fact]
+        public void ReturnsNestedInSummary()
+        {
+            var member = LoadMember(@"<member name=""P:Markdown.Table.Caption""><summary>Gets the caption.<returns>A <see cref=""T:System.String""/> holding the caption.</returns></summary></member>");
+
+            Assert.Equal("Gets the caption.", member.Summary);
+            Assert.Equal("A `System.String` holding the caption.", member.Returns);
+        }
+
+        [Fact]
         public void XmlEntities()
         {
             var member = LoadMember(@"<member name=""T:Markdown.Quote""><summary>A quote, written with the <c>&gt;</c> marker, separated by &amp;.</summary></member>");
