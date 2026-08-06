@@ -11,7 +11,7 @@ namespace DocBites.Reflection
         public string DefaultApiUrlRoot
         {
             get => _defaultApiUrlRoot;
-            set => _defaultApiUrlRoot = CorrectUrlRoot(value, nameof(value));
+            set => _defaultApiUrlRoot = CorrectUrlRoot(value);
         }
 
         /// <summary>
@@ -19,11 +19,6 @@ namespace DocBites.Reflection
         /// External references keep their absolute address. Default: <c>false</c>.
         /// </summary>
         public bool UseRelativeUrls { get; set; }
-
-        /// <summary>
-        /// Gets or sets the prefix of relative urls, used when the linking document is outside the api directory.
-        /// </summary>
-        public string RelativeUrlPrefix { get; set; } = string.Empty;
 
 
         public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
@@ -42,7 +37,7 @@ namespace DocBites.Reflection
 
             var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
             if (UseRelativeUrls && item != null)
-                urlRoot = RelativeUrlPrefix ?? string.Empty;
+                urlRoot = string.Empty;
 
             var anchor = GetAnchorName(reference.SignatureWithoutKind);
 
@@ -63,7 +58,7 @@ namespace DocBites.Reflection
             if (assembly == null)
                 throw new ArgumentNullException(nameof(assembly));
 
-            apiUrlRoot = CorrectUrlRoot(apiUrlRoot, nameof(apiUrlRoot));
+            apiUrlRoot = CorrectUrlRoot(apiUrlRoot);
 
             var item = new AssemblyItem(assembly, apiUrlRoot);
 
@@ -98,10 +93,11 @@ namespace DocBites.Reflection
                 : null;
         }
 
-        private static string CorrectUrlRoot(string urlRoot, string argumentName)
+        private static string CorrectUrlRoot(string urlRoot)
         {
+            // An empty root leaves the file name alone, which is what a relative link needs
             if (string.IsNullOrEmpty(urlRoot))
-                throw new ArgumentException("Argument can not be null or empty.", argumentName);
+                return string.Empty;
 
             urlRoot = urlRoot.Replace("\\", "/");
             if (urlRoot[urlRoot.Length - 1] != '/')

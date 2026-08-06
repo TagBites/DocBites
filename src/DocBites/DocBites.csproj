@@ -28,7 +28,8 @@
   <!-- References -->
   <ItemGroup>
     <ProjectReference Include="..\DocBites.Core\DocBites.Core.csproj" />
-    <PackageReference Include="CommandLineParser" Version="2.8.0" />
+    <PackageReference Include="System.CommandLine" Version="2.0.10" />
+    <PackageReference Include="TagBites.IO.Zip" Version="2.1.0" />
   </ItemGroup>
 
 </Project>

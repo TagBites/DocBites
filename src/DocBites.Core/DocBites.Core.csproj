@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="TagBites.Text.Markdown" Version="2.2.0" />
     <PackageReference Include="Mono.Cecil" Version="0.11.3" />
+    <PackageReference Include="TagBites.IO" Version="2.1.0" />
   </ItemGroup>
 
   <!-- Internals -->
