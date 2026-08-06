@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -304,6 +305,15 @@ namespace DocBites.Reflection
             model.Signature = definition.FullName;
             model.Name = definition.Name;
             model.DeclaringType = definition.DeclaringType != null ? GetTypeReference(definition.DeclaringType) : null;
+            model.Browsable = GetBrowsableState(definition);
+        }
+        private static EditorBrowsableState GetBrowsableState(ICustomAttributeProvider definition)
+        {
+            var attribute = definition.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName == "System.ComponentModel.EditorBrowsableAttribute");
+
+            return attribute != null && attribute.ConstructorArguments.Count > 0
+                ? (EditorBrowsableState)Convert.ToInt32(attribute.ConstructorArguments[0].Value)
+                : EditorBrowsableState.Always;
         }
 
         public static TypeKind GetTypeKind(TypeDefinition definition)

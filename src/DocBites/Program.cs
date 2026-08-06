@@ -50,6 +50,10 @@ namespace DocBites
             {
                 Description = "Start every type page with a h1 title header"
             };
+            var includeHidden = new Option<bool>("--include-hidden")
+            {
+                Description = "Document types and members marked with EditorBrowsableState.Never"
+            };
             var menuFilter = new Option<string>("--menu-filter", "-f")
             {
                 Description = "File with full type names listed in the index, one per line"
@@ -57,7 +61,7 @@ namespace DocBites
 
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, output, url, product, productVersion, titleHeader, menuFilter
+                input, output, url, product, productVersion, titleHeader, includeHidden, menuFilter
             };
 
             command.SetAction(x => Generate(
@@ -67,12 +71,13 @@ namespace DocBites
                 x.GetValue(product),
                 x.GetValue(productVersion),
                 x.GetValue(titleHeader),
+                x.GetValue(includeHidden),
                 x.GetValue(menuFilter)));
 
             return command.Parse(args).Invoke();
         }
 
-        private static void Generate(IEnumerable<string> input, string output, string url, string product, string productVersion, bool titleHeader, string menuFilter)
+        private static void Generate(IEnumerable<string> input, string output, string url, string product, string productVersion, bool titleHeader, bool includeHidden, string menuFilter)
         {
             var model = new ProductModel { Name = product, Version = productVersion };
             foreach (var assembly in AssemblyAnalyzer.LoadAssemblies(input))
@@ -88,7 +93,8 @@ namespace DocBites
             var builder = new DocumentationBuilder(model, resolver)
             {
                 MenuFilterFileName = menuFilter,
-                TitleHeaders = titleHeader
+                TitleHeaders = titleHeader,
+                IncludeHidden = includeHidden
             };
 
             using (var fileSystem = OpenOutput(output, out var directory))

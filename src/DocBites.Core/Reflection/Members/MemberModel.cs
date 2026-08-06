@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace DocBites.Reflection
 {
@@ -25,6 +26,8 @@ namespace DocBites.Reflection
         public string Name { get; internal set; }
 
         public IList<string> Frameworks { get; internal set; }
+
+        public EditorBrowsableState Browsable { get; internal set; }
 
         public string Summary { get; internal set; }
         public string Examples { get; internal set; }

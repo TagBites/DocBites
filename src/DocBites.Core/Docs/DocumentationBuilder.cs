@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -16,6 +17,12 @@ namespace DocBites.Docs
 
         public string MenuFilterFileName { get; set; }
         public bool TitleHeaders { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether types and members marked with
+        /// <see cref="EditorBrowsableState.Never"/> are documented. Default: <c>false</c>.
+        /// </summary>
+        public bool IncludeHidden { get; set; }
 
         public DocumentationBuilder(ProductModel product, IApiDocumentationReferenceResolver apiReferenceResolver)
         {
@@ -36,6 +43,7 @@ namespace DocBites.Docs
             var indexDocument = new MarkdownDocument();
 
             var namespaces = Product.Assemblies.SelectMany(x => x.Types)
+                .Where(IsBrowsable)
                 .Where(x => includes == null || includes.Contains(x.FullName))
                 .GroupBy(x => x.GetFriendlyNamespace())
                 .OrderBy(x => x.Key);
@@ -57,11 +65,12 @@ namespace DocBites.Docs
             {
                 ApiReferenceResolver = ApiReferenceResolver,
                 Product = Product,
-                IncludeTitleHeader = TitleHeaders
+                IncludeTitleHeader = TitleHeaders,
+                IncludeHidden = IncludeHidden
             };
 
             foreach (var assembly in Product.Assemblies)
-                foreach (var type in assembly.Types)
+                foreach (var type in assembly.Types.Where(IsBrowsable))
                 {
                     var document = new MarkdownDocument();
                     builder.WriteTypeDoc(document, type);
@@ -72,6 +81,7 @@ namespace DocBites.Docs
                 }
         }
 
+        private bool IsBrowsable(TypeModel type) => IncludeHidden || type.Browsable != EditorBrowsableState.Never;
         private static void WriteDocument(DirectoryLink directory, string fileName, MarkdownDocument document)
         {
             using (var stream = directory.GetFile(fileName).OpenWrite())

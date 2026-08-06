@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using DocBites.Reflection;
 using TagBites.Text.Markdown;
@@ -19,6 +20,12 @@ namespace DocBites.Docs
         /// When disabled the sections start at h2. Default: <c>false</c>.
         /// </summary>
         public bool IncludeTitleHeader { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether members marked with
+        /// <see cref="EditorBrowsableState.Never"/> are documented. Default: <c>false</c>.
+        /// </summary>
+        public bool IncludeHidden { get; set; }
 
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
@@ -42,6 +49,8 @@ namespace DocBites.Docs
             }
 
             section.AddParagraph(header);
+
+            WriteBrowsableBadge(section, type);
 
             if (!string.IsNullOrEmpty(type.Summary))
                 section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
@@ -89,6 +98,7 @@ namespace DocBites.Docs
         }
         private void WriteMembers<T>(MarkdownContentElement typeSection, string name, IList<T> members) where T : MemberModel
         {
+            members = members.Where(IsBrowsable).ToList();
             if (members.Count == 0)
                 return;
 
@@ -97,6 +107,8 @@ namespace DocBites.Docs
             foreach (var member in members)
             {
                 var section = membersSection.AddSection(member.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.GetMemberAnchorName(member.GetDocsSignature()));
+
+                WriteBrowsableBadge(section, member);
 
                 if (!string.IsNullOrEmpty(member.Summary))
                     section.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Summary)));
@@ -304,6 +316,20 @@ namespace DocBites.Docs
             }
 
             return _typeMap.TryGetValue(type.Signature, out var resolved) ? resolved : null;
+        }
+
+        public bool IsBrowsable(MemberModel member) => IncludeHidden || member.Browsable != EditorBrowsableState.Never;
+        private static void WriteBrowsableBadge(MarkdownContentElement section, MemberModel member)
+        {
+            var badge = member.Browsable switch
+            {
+                EditorBrowsableState.Never => "Hidden",
+                EditorBrowsableState.Advanced => "Advanced",
+                _ => null
+            };
+
+            if (badge != null)
+                section.AddParagraph(MarkdownText.Bold(badge));
         }
 
         internal static string EscapeHtml(string html)
