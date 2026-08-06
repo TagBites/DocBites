@@ -25,7 +25,7 @@ namespace DocBites
                 foreach (var token in x.Tokens)
                     if (token.Value.StartsWith('-'))
                         x.AddError($"Unrecognized option '{token.Value}'.");
-                    else if (!token.Value.Contains('*') && !File.Exists(token.Value))
+                    else if (token.Value.IndexOfAny(['*', '?']) < 0 && !File.Exists(token.Value))
                         x.AddError($"Input '{token.Value}' does not exist.");
             });
 
@@ -64,15 +64,28 @@ namespace DocBites
                 input, output, url, product, productVersion, titleHeader, includeHidden, menuFilter
             };
 
-            command.SetAction(x => Generate(
-                x.GetValue(input),
-                x.GetValue(output),
-                x.GetValue(url),
-                x.GetValue(product),
-                x.GetValue(productVersion),
-                x.GetValue(titleHeader),
-                x.GetValue(includeHidden),
-                x.GetValue(menuFilter)));
+            command.SetAction(x =>
+            {
+                try
+                {
+                    Generate(
+                        x.GetValue(input),
+                        x.GetValue(output),
+                        x.GetValue(url),
+                        x.GetValue(product),
+                        x.GetValue(productVersion),
+                        x.GetValue(titleHeader),
+                        x.GetValue(includeHidden),
+                        x.GetValue(menuFilter));
+
+                    return 0;
+                }
+                catch (FileNotFoundException e)
+                {
+                    Console.Error.WriteLine(e.Message);
+                    return 1;
+                }
+            });
 
             return command.Parse(args).Invoke();
         }

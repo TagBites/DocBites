@@ -4,12 +4,16 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.FileSystemGlobbing;
+using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Mono.Cecil;
 
 namespace DocBites.Reflection
 {
     public class AssemblyAnalyzer
     {
+        private static readonly char[] s_wildcards = { '*', '?' };
+
         private readonly TypeManager _typeManager = new TypeManager();
 
         public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
@@ -465,12 +469,7 @@ namespace DocBites.Reflection
             var assemblies = new List<AssemblyModel>();
             var analyzer = new AssemblyAnalyzer();
 
-            var allFiles = sources.SelectMany(input =>
-            {
-                return input.Contains("*")
-                    ? Directory.GetFiles(Path.GetDirectoryName(input) ?? "/", Path.GetFileName(input))
-                    : new[] { input };
-            }).ToList();
+            var allFiles = ResolveFiles(sources);
 
             Parallel.ForEach(allFiles, file =>
             {
@@ -483,6 +482,45 @@ namespace DocBites.Reflection
             });
 
             return AssemblyModelMerger.MergeVariants(assemblies.OrderBy(x => allFiles.IndexOf(x.AssemblyPath)).ToList());
+        }
+        private static List<string> ResolveFiles(IEnumerable<string> sources)
+        {
+            var files = new List<string>();
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var source in sources)
+            {
+                var matches = source.IndexOfAny(s_wildcards) < 0
+                    ? new[] { Path.GetFullPath(source) }
+                    : ResolvePattern(source);
+
+                foreach (var file in matches)
+                    if (visited.Add(file))
+                        files.Add(file);
+            }
+
+            return files;
+        }
+        private static IEnumerable<string> ResolvePattern(string pattern)
+        {
+            var separators = new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+            var segments = pattern.Split(separators);
+            var fixedSegments = segments.TakeWhile(x => x.IndexOfAny(s_wildcards) < 0).ToList();
+
+            var root = Path.GetFullPath(fixedSegments.Count > 0 ? string.Join(Path.DirectorySeparatorChar.ToString(), fixedSegments) : ".");
+            if (!Directory.Exists(root))
+                throw new FileNotFoundException($"Pattern \"{pattern}\" matches no file.", pattern);
+
+            var matcher = new Matcher();
+            matcher.AddInclude(string.Join("/", segments.Skip(fixedSegments.Count)));
+
+            var result = matcher.Execute(new DirectoryInfoWrapper(new DirectoryInfo(root)));
+            if (!result.HasMatches)
+                throw new FileNotFoundException($"Pattern \"{pattern}\" matches no file.", pattern);
+
+            return result.Files
+                .Select(x => Path.GetFullPath(Path.Combine(root, x.Path)))
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase);
         }
     }
 }
