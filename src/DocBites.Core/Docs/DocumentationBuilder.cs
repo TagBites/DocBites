@@ -25,6 +25,18 @@ namespace DocBites.Docs
         /// </summary>
         public bool IncludeObsolete { get; set; }
 
+        /// <summary>
+        /// Gets or sets the only types and namespaces written to the documentation.
+        /// Empty leaves every type in.
+        /// </summary>
+        public TypeNamePatterns IncludeTypes { get; set; }
+
+        /// <summary>
+        /// Gets or sets the types and namespaces left out of the documentation.
+        /// A type left out here goes even when <see cref="IncludeTypes"/> names it.
+        /// </summary>
+        public TypeNamePatterns ExcludeTypes { get; set; }
+
 
         public void BuildDocumentation(DirectoryLink directory)
         {
@@ -78,7 +90,15 @@ namespace DocBites.Docs
         public bool IsDocumented(MemberModel member)
         {
             return (IncludeHidden || member.Browsable != EditorBrowsableState.Never)
-                   && (IncludeObsolete || !member.IsObsolete);
+                   && (IncludeObsolete || !member.IsObsolete)
+                   && (member is not TypeModel type || IsSelected(type.FullName));
+        }
+        private bool IsSelected(string fullTypeName)
+        {
+            if (IncludeTypes?.IsEmpty == false && !IncludeTypes.Matches(fullTypeName))
+                return false;
+
+            return ExcludeTypes?.Matches(fullTypeName) != true;
         }
         private static void WriteDocument(DirectoryLink directory, string fileName, MarkdownDocument document)
         {

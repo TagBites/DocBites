@@ -47,6 +47,14 @@ namespace DocBites
             {
                 Description = "Product version written next to its name"
             };
+            var includeTypes = new Option<string>("--include-types")
+            {
+                Description = "The only types and namespaces written to the documentation, separated by a comma or a semicolon, * allowed"
+            };
+            var excludeTypes = new Option<string>("--exclude-types")
+            {
+                Description = "Types and namespaces left out of the documentation, separated by a comma or a semicolon, * allowed"
+            };
             var linkExtension = new Option<string>("--link-extension")
             {
                 Description = "Extension appended to a link between pages, md keeps browsing on a file host working"
@@ -84,7 +92,7 @@ namespace DocBites
 
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, linkExtension, titleHeader, includeHidden, includeObsolete, visibility, quiet
+                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, includeTypes, excludeTypes, linkExtension, titleHeader, includeHidden, includeObsolete, visibility, quiet
             };
 
             command.SetAction(async (x, token) =>
@@ -102,6 +110,8 @@ namespace DocBites
                     Url = x.GetValue(url),
                     ProductName = x.GetValue(product),
                     ProductVersion = x.GetValue(productVersion),
+                    IncludeTypes = x.GetValue(includeTypes),
+                    ExcludeTypes = x.GetValue(excludeTypes),
                     LinkExtension = x.GetValue(linkExtension),
                     TitleHeader = x.GetValue(titleHeader),
                     IncludeHidden = x.GetValue(includeHidden),

@@ -46,6 +46,18 @@ namespace DocBites
         public string ProductVersion { get; set; }
 
         /// <summary>
+        /// The only types and namespaces written to the documentation, separated by a comma or a
+        /// semicolon, each an exact name or a pattern with <c>*</c>. Empty leaves every type in.
+        /// </summary>
+        public string IncludeTypes { get; set; }
+
+        /// <summary>
+        /// Types and namespaces left out of the documentation, written the same way, and applied
+        /// after <see cref="IncludeTypes"/>. A reference to one of them carries no link.
+        /// </summary>
+        public string ExcludeTypes { get; set; }
+
+        /// <summary>
         /// Extension appended to a link between pages, with or without the leading dot. Empty by default.
         /// </summary>
         public string LinkExtension { get; set; }
@@ -92,7 +104,9 @@ namespace DocBites
                 {
                     TitleHeaders = TitleHeader,
                     IncludeHidden = IncludeHidden,
-                    IncludeObsolete = IncludeObsolete
+                    IncludeObsolete = IncludeObsolete,
+                    IncludeTypes = new TypeNamePatterns(IncludeTypes),
+                    ExcludeTypes = new TypeNamePatterns(ExcludeTypes)
                 };
 
                 // A type left out of the documentation has no page, so a reference to it must not link to one
