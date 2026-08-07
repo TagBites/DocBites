@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DocBites - Markdown API documentation of a NuGet package</title>
+    <meta name="description" content="Enter the name of a NuGet package and read its API documentation as Markdown. DocBites downloads the package, reads its assemblies and generates the pages entirely in the browser." />
+    <link rel="canonical" href="https://tagbites.github.io/DocBites/" />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DocBites" />
+    <meta property="og:title" content="DocBites - Markdown API documentation of a NuGet package" />
+    <meta property="og:description" content="Enter the name of a package from nuget.org to generate the documentation." />
+    <meta property="og:url" content="https://tagbites.github.io/DocBites/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="DocBites - Markdown API documentation of a NuGet package" />
+    <meta name="twitter:description" content="Enter the name of a package from nuget.org to generate the documentation." />
+
+    <base href="/" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+    <link href="css/app.css" rel="stylesheet" />
+
+    <script>
+        (function () {
+            var query = new URLSearchParams(location.search);
+
+            var embed = query.get('embed');
+            if (embed !== null && embed !== '0' && embed !== 'false')
+                document.documentElement.classList.add('embed');
+
+            // An iframe follows the operating system, so the host page passes its own theme
+            var theme = query.get('theme');
+            if (theme === 'dark' || theme === 'light')
+                document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body>
+<header id="page-header" class="container">
+    <div class="titlebar">
+        <h1>DocBites</h1>
+        <a class="repo" href="https://github.com/TagBites/DocBites" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <p>
+        Enter the name of a package from nuget.org to generate the documentation.
+    </p>
+</header>
+
+<div id="app"></div>
+
+<div id="app-loading">
+    <main class="container loading-screen">
+        <div class="loading-status" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Loading the generator&hellip;</span>
+        </div>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-csharp.min.js"></script>
+<script src="js/demo.js"></script>
+<script src="_framework/blazor.webassembly.js" autostart="false"></script>
+<script>
+    Blazor.start().then(function () {
+        var loading = document.getElementById('app-loading');
+        var app = document.getElementById('app');
+        if (!loading)
+            return;
+
+        if (app && app.childElementCount > 0) {
+            loading.remove();
+            return;
+        }
+
+        var obs = new MutationObserver(function () {
+            if (app.childElementCount > 0) {
+                obs.disconnect();
+                loading.remove();
+            }
+        });
+        obs.observe(app, { childList: true });
+    });
+</script>
+<script>
+    (function () {
+        if (!document.documentElement.classList.contains('embed'))
+            return;
+
+        var last = 0;
+        var send = function () {
+            var height = Math.ceil(document.body.getBoundingClientRect().height);
+            if (height === last)
+                return;
+
+            last = height;
+            parent.postMessage({ type: 'tagbites:demo-height', height: height }, '*');
+        };
+
+        send();
+        addEventListener('load', send);
+
+        if (window.ResizeObserver)
+            new ResizeObserver(send).observe(document.body);
+
+        setInterval(send, 500);
+    })();
+</script>
+</body>
+</html>

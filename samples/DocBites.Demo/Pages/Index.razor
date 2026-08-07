@@ -1,0 +1,175 @@
+@page "/"
+@implements IDisposable
+@inject DocumentationGenerator Generator
+@inject IJSRuntime JS
+
+<PageTitle>DocBites - Markdown API documentation of a NuGet package</PageTitle>
+
+<div class="container">
+
+    @if (_documentation == null || _page == Documentation.IndexPage)
+    {
+        <form class="source" @onsubmit="GenerateAsync" @onsubmit:preventDefault>
+            <input id="package" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="TagBites.IO or TagBites.IO@@1.3.13"
+                   value="@_source" @oninput="x => _source = x.Value as string" disabled="@_busy" />
+            <button type="submit" disabled="@_busy">Generate</button>
+        </form>
+
+        @if (_busy)
+        {
+            <p class="status" role="status" aria-live="polite">
+                <span class="spinner" aria-hidden="true"></span>
+                @_step
+            </p>
+        }
+        else if (_error != null)
+        {
+            <p class="status error" role="alert">@_error</p>
+        }
+        else if (_documentation != null)
+        {
+            <p class="status">
+                <strong>@_documentation.Product @_documentation.Version</strong>
+                - @_documentation.Types.Count types in @_documentation.Duration.TotalSeconds.ToString("0.0") s,
+                generated in this browser.
+                <a href="@_archiveUrl" download="@ArchiveName">Download the pages</a>
+            </p>
+        }
+    }
+
+    @if (_documentation != null)
+    {
+        <div class="crumb">
+            @if (_page != Documentation.IndexPage)
+            {
+                <button type="button" class="back" aria-label="Back" @onclick="Back">&#8592;</button>
+                <span>@Title(_page)</span>
+            }
+
+            <div class="views" role="tablist">
+                <button type="button" role="tab" class="@(_markdown ? null : "active")"
+                        @onclick="() => _markdown = false">HTML</button>
+                <button type="button" role="tab" class="@(_markdown ? "active" : null)"
+                        @onclick="() => _markdown = true">Markdown</button>
+            </div>
+        </div>
+    }
+
+</div>
+
+@if (_documentation != null)
+{
+    <div class="container">
+        <article id="documentation-page" @ref="_pageElement">
+            @if (_markdown)
+            {
+                <pre class="source-text"><code>@_documentation.GetPage(_page)</code></pre>
+            }
+            else
+            {
+                @((MarkupString)_html)
+            }
+        </article>
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource _closing = new();
+    private readonly Stack<string> _visited = new();
+    private DotNetObjectReference<Index> _reference;
+    private ElementReference _pageElement;
+
+    private Documentation _documentation;
+    private string _source = "TagBites.IO";
+    private string _page = Documentation.IndexPage;
+    private string _html = string.Empty;
+    private string _archiveUrl;
+    private string _error;
+    private string _step;
+    private bool _markdown;
+    private bool _busy;
+    private bool _rendered;
+
+    private string ArchiveName => $"{_documentation.Product}.{_documentation.Version}-docs.zip";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _reference = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("docBitesDemo.listen", _reference);
+        }
+
+        if (_rendered)
+        {
+            _rendered = false;
+            await JS.InvokeVoidAsync("docBitesDemo.highlight", _pageElement);
+        }
+    }
+
+    private async Task GenerateAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_source))
+            return;
+
+        _busy = true;
+        _error = null;
+        _documentation = null;
+        _step = "Downloading the package...";
+
+        // The runtime has one thread, so the browser needs a moment to paint the message
+        StateHasChanged();
+        await Task.Delay(1);
+
+        try
+        {
+            _documentation = await Generator.GenerateAsync(_source, _closing.Token);
+            _visited.Clear();
+            Show(Documentation.IndexPage);
+
+            _archiveUrl = await JS.InvokeAsync<string>("docBitesDemo.toArchiveUrl", _documentation.ToArchive());
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    [JSInvokable]
+    public async Task OpenPageAsync(string page, string anchor)
+    {
+        if (_documentation?.GetPage(page) == null)
+            return;
+
+        _visited.Push(_page);
+        Show(page);
+        StateHasChanged();
+
+        await JS.InvokeVoidAsync("docBitesDemo.goTo", anchor);
+    }
+
+    private void Back() => Show(_visited.Count > 0 ? _visited.Pop() : Documentation.IndexPage);
+    private void Show(string page)
+    {
+        var markdown = _documentation.GetPage(page);
+        if (markdown == null)
+            return;
+
+        _page = page;
+        _html = PageRenderer.ToHtml(markdown, _documentation);
+        _rendered = true;
+    }
+    private string Title(string page) => _documentation.Types.FirstOrDefault(x => x.Page == page)?.Name ?? page;
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+        _reference?.Dispose();
+    }
+}

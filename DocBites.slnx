@@ -5,6 +5,9 @@
     <File Path="Directory.Build.targets" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Samples/">
+    <Project Path="samples/DocBites.Demo/DocBites.Demo.csproj" />
+  </Folder>
   <Folder Name="/Src/">
     <Project Path="src/DocBites.Core/DocBites.Core.csproj" />
     <Project Path="src/DocBites/DocBites.csproj" />
