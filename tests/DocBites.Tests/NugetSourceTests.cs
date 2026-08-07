@@ -47,6 +47,25 @@ namespace DocBites.Tests
             Assert.Equal(NugetPackageErrorType.NoAssemblies, exception.ErrorType);
         }
 
+        [Theory]
+        [InlineData("TagBites.IO.1.3.13.nupkg", "TagBites.IO", "1.3.13")]
+        [InlineData("TagBites.IO.Zip.1.2.3-preview.0.6.nupkg", "TagBites.IO.Zip", "1.2.3-preview.0.6")]
+        [InlineData("Sample.nupkg", "Sample", null)]
+        public void OpenReadsIdAndVersionFromTheFileName(string fileName, string id, string version)
+        {
+            var path = Path.Combine(Path.GetTempPath(), fileName);
+            File.Copy(CreatePackage("lib/net8.0/Sample.dll"), path, true);
+
+            using (var package = NugetPackage.Open(path))
+            {
+                Assert.Equal(id, package.Id);
+                Assert.Equal(version, package.Version);
+            }
+
+            Assert.True(File.Exists(path));
+            File.Delete(path);
+        }
+
         [Fact]
         public void ArchiveIsRemovedWithThePackage()
         {

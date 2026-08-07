@@ -117,19 +117,38 @@ namespace DocBites
 
         private async Task<IList<AssemblyModel>> LoadAssembliesAsync(IList<NugetPackage> packages, CancellationToken token)
         {
-            if (!InputIsPackages)
-                return AssemblyAnalyzer.LoadAssemblies(Input, MinimalAccess);
-
-            var feed = new NugetFeed(Feed) { User = FeedUser, Token = FeedToken };
             var files = new List<FileLink>();
 
-            foreach (var source in Input)
+            if (!InputIsPackages)
             {
-                var (id, version) = NugetFeed.ParseSource(source);
-                var package = await feed.GetPackageAsync(id, version, token).ConfigureAwait(false);
+                var assemblies = new List<string>();
 
-                packages.Add(package);
-                files.AddRange(package.GetLibraries());
+                foreach (var source in Input)
+                    if (source.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var package = NugetPackage.Open(source);
+
+                        packages.Add(package);
+                        files.AddRange(package.GetLibraries());
+                    }
+                    else
+                        assemblies.Add(source);
+
+                if (assemblies.Count > 0)
+                    files.AddRange(AssemblyAnalyzer.ResolveFiles(assemblies));
+            }
+            else
+            {
+                var feed = new NugetFeed(Feed) { User = FeedUser, Token = FeedToken };
+
+                foreach (var source in Input)
+                {
+                    var (id, version) = NugetFeed.ParseSource(source);
+                    var package = await feed.GetPackageAsync(id, version, token).ConfigureAwait(false);
+
+                    packages.Add(package);
+                    files.AddRange(package.GetLibraries());
+                }
             }
 
             if (packages.Count == 1 && string.IsNullOrEmpty(ProductName))

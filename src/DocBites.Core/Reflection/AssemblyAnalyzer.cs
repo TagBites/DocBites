@@ -476,7 +476,7 @@ namespace DocBites.Reflection
         {
             ArgumentNullException.ThrowIfNull(sources);
 
-            return LoadAssemblies([.. ResolveFiles(sources).Select(FileSystem.Local.GetFile)], minimalAccess);
+            return LoadAssemblies(ResolveFiles(sources), minimalAccess);
         }
         public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files, MemberAccess minimalAccess = MemberAccess.Protected)
         {
@@ -498,7 +498,8 @@ namespace DocBites.Reflection
 
             return AssemblyModelMerger.MergeVariants([.. assemblies.OrderBy(x => allFiles.IndexOf(x.File))]);
         }
-        private static List<string> ResolveFiles(IEnumerable<string> sources)
+        public static IList<FileLink> ResolveFiles(IEnumerable<string> sources) => [.. ResolvePaths(sources).Select(FileSystem.Local.GetFile)];
+        private static List<string> ResolvePaths(IEnumerable<string> sources)
         {
             var files = new List<string>();
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -11,7 +11,7 @@ namespace DocBites
         {
             var input = new Argument<string[]>("input")
             {
-                Description = "Assembly files, a file name may contain a wildcard. With --packages, package identifiers, each with an optional version after @",
+                Description = "Assembly or nupkg files, a file name may contain a wildcard. With --packages, package identifiers, each with an optional version after @",
                 Arity = ArgumentArity.OneOrMore
             };
             var packages = new Option<bool>("--packages", "-p")
