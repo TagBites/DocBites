@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using DocBites.Utils;
 
 namespace DocBites.Reflection
 {
@@ -25,8 +25,8 @@ namespace DocBites.Reflection
 
         public override ITypeReferenceModel ResultType => ReturnType;
         public ITypeReferenceModel ReturnType { get; internal set; }
-        public List<GenericParameterTypeModel> GenericParameters { get; internal set; } = new List<GenericParameterTypeModel>();
-        public List<ParameterModel> Parameters { get; internal set; } = new List<ParameterModel>();
+        public List<GenericParameterTypeModel> GenericParameters { get; internal set; } = [];
+        public List<ParameterModel> Parameters { get; internal set; } = [];
 
 
         public string GetReturnTypeFriendlyName(in FriendlyNameOptions options)

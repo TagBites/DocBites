@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
+using DocBites.Utils;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 using Mono.Cecil;
@@ -13,9 +9,9 @@ namespace DocBites.Reflection
 {
     public class AssemblyAnalyzer
     {
-        private static readonly char[] s_wildcards = { '*', '?' };
+        private static readonly char[] s_wildcards = ['*', '?'];
 
-        private readonly TypeManager _typeManager = new TypeManager();
+        private readonly TypeManager _typeManager = new();
 
         public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
 
@@ -464,7 +460,7 @@ namespace DocBites.Reflection
                     : definition.Name;
                 var idx = fullName.IndexOf('`');
                 if (idx > 0)
-                    fullName = fullName.Substring(0, idx);
+                    fullName = fullName[..idx];
 
                 return $"{fullName}{{{string.Join(",", gti.GenericArguments.Select(GetDocSignature))}}}";
             }
@@ -476,7 +472,7 @@ namespace DocBites.Reflection
         {
             ArgumentNullException.ThrowIfNull(sources);
 
-            return LoadAssemblies(ResolveFiles(sources).Select(FileSystem.Local.GetFile).ToList());
+            return LoadAssemblies([.. ResolveFiles(sources).Select(FileSystem.Local.GetFile)]);
         }
         public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files)
         {
@@ -496,7 +492,7 @@ namespace DocBites.Reflection
                 Console.WriteLine("Done {0} {1} (loaded types: {2})", assembly.AssemblyName, assembly.TargetFramework, assembly.Types.Count);
             });
 
-            return AssemblyModelMerger.MergeVariants(assemblies.OrderBy(x => allFiles.IndexOf(x.File)).ToList());
+            return AssemblyModelMerger.MergeVariants([.. assemblies.OrderBy(x => allFiles.IndexOf(x.File))]);
         }
         private static List<string> ResolveFiles(IEnumerable<string> sources)
         {
@@ -506,7 +502,7 @@ namespace DocBites.Reflection
             foreach (var source in sources)
             {
                 var matches = source.IndexOfAny(s_wildcards) < 0
-                    ? new[] { Path.GetFullPath(source) }
+                    ? [Path.GetFullPath(source)]
                     : ResolvePattern(source);
 
                 foreach (var file in matches)

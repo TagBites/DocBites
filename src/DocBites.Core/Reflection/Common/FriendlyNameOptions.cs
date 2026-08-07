@@ -1,22 +1,14 @@
 namespace DocBites.Reflection
 {
-    public readonly struct FriendlyNameOptions
+    public readonly struct FriendlyNameOptions(bool withNamespaces, bool withAliases, bool withCSharpFeatures, bool withParentName)
     {
-        public static readonly FriendlyNameOptions Normal = new FriendlyNameOptions(false, true, true, true);
-        public static readonly FriendlyNameOptions Full = new FriendlyNameOptions(true, true, true, true);
+        public static readonly FriendlyNameOptions Normal = new(false, true, true, true);
+        public static readonly FriendlyNameOptions Full = new(true, true, true, true);
 
-        public bool WithNamespaces { get; }
-        public bool WithAliases { get; }
-        public bool WithCSharpFeatures { get; }
-        public bool WithParentName { get; }
-
-        public FriendlyNameOptions(bool withNamespaces, bool withAliases, bool withCSharpFeatures, bool withParentName)
-        {
-            WithNamespaces = withNamespaces;
-            WithAliases = withAliases;
-            WithCSharpFeatures = withCSharpFeatures;
-            WithParentName = withParentName;
-        }
+        public bool WithNamespaces { get; } = withNamespaces;
+        public bool WithAliases { get; } = withAliases;
+        public bool WithCSharpFeatures { get; } = withCSharpFeatures;
+        public bool WithParentName { get; } = withParentName;
 
 
         public FriendlyNameOptions SwitchWithParentName(ITypeReferenceModel scopeType, ITypeReferenceModel type)

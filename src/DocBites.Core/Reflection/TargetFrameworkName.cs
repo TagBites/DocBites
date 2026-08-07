@@ -1,5 +1,5 @@
-using System;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace DocBites.Reflection
 {
@@ -7,10 +7,10 @@ namespace DocBites.Reflection
     {
         public static string FromDirectory(string assemblyPath)
         {
-            var directory = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(assemblyPath));
+            var directory = Path.GetFileName(Path.GetDirectoryName(assemblyPath));
 
             return !string.IsNullOrEmpty(directory)
-                   && System.Text.RegularExpressions.Regex.IsMatch(directory, @"^(net|netstandard|netcoreapp|uap|sl|wp|xamarin|tizen|monoandroid|monotouch|portable)[0-9]", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                   && Regex.IsMatch(directory, @"^(net|netstandard|netcoreapp|uap|sl|wp|xamarin|tizen|monoandroid|monotouch|portable)[0-9]", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
                 ? directory.ToLower(CultureInfo.InvariantCulture)
                 : null;
         }
@@ -28,25 +28,16 @@ namespace DocBites.Reflection
             {
                 var value = part.Trim();
                 if (value.StartsWith("Version=v", StringComparison.OrdinalIgnoreCase))
-                    version = value.Substring("Version=v".Length);
+                    version = value["Version=v".Length..];
             }
 
-            switch (identifier)
+            return identifier switch
             {
-                case ".NETStandard":
-                    return "netstandard" + version;
-
-                case ".NETCoreApp":
-                    return Version.TryParse(version, out var core) && core.Major < 5
-                        ? "netcoreapp" + version
-                        : "net" + version;
-
-                case ".NETFramework":
-                    return "net" + version.Replace(".", string.Empty);
-
-                default:
-                    return identifier.TrimStart('.').ToLower(CultureInfo.InvariantCulture) + version;
-            }
+                ".NETStandard" => "netstandard" + version,
+                ".NETCoreApp" => Version.TryParse(version, out var core) && core.Major < 5 ? "netcoreapp" + version : "net" + version,
+                ".NETFramework" => "net" + version.Replace(".", string.Empty),
+                _ => identifier.TrimStart('.').ToLower(CultureInfo.InvariantCulture) + version
+            };
         }
     }
 }

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -8,9 +5,9 @@ namespace DocBites.Reflection
 {
     public class AssemblyDocumentation
     {
-        private static readonly string[] s_sectionElements = { "returns", "value", "param", "typeparam", "exception", "remarks", "example" };
+        private static readonly string[] s_sectionElements = ["returns", "value", "param", "typeparam", "exception", "remarks", "example"];
 
-        private readonly Dictionary<string, AssemblyDocumentationMember> _members = new Dictionary<string, AssemblyDocumentationMember>();
+        private readonly Dictionary<string, AssemblyDocumentationMember> _members = new();
 
         public IApiDocumentationReferenceResolver ReferenceResolver { get; set; }
 
@@ -25,7 +22,7 @@ namespace DocBites.Reflection
 
             Load(XDocument.Load(assemblyDocumentationXmlFileName));
         }
-        public void Load(System.IO.Stream assemblyDocumentationXml)
+        public void Load(Stream assemblyDocumentationXml)
         {
             ArgumentNullException.ThrowIfNull(assemblyDocumentationXml);
 
@@ -183,7 +180,7 @@ namespace DocBites.Reflection
 
             xml = System.Net.WebUtility.HtmlDecode(xml);
 
-            var text = string.Join("  ", xml.Split(new[] { "\r", "\n", "\t" }, StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
+            var text = string.Join("  ", xml.Split(["\r", "\n", "\t"], StringSplitOptions.RemoveEmptyEntries).Select(y => y.Trim()).Where(y => !string.IsNullOrEmpty(y)));
 
             for (var i = 0; i < codeBlocks.Count; i++)
                 text = text.Replace("@@code@@" + i + "@@code@@", "\n```csharp\n" + FormatCodeBlock(codeBlocks[i]) + "\n```\n");
@@ -201,7 +198,7 @@ namespace DocBites.Reflection
             var lines = code.Replace("\r", string.Empty).Split('\n').ToList();
             while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[0]))
                 lines.RemoveAt(0);
-            while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[lines.Count - 1]))
+            while (lines.Count > 0 && string.IsNullOrWhiteSpace(lines[^1]))
                 lines.RemoveAt(lines.Count - 1);
 
             var indent = int.MaxValue;
@@ -212,7 +209,7 @@ namespace DocBites.Reflection
             if (indent == int.MaxValue)
                 indent = 0;
 
-            return string.Join("\n", lines.Select(x => x.Length >= indent ? x.Substring(indent) : x));
+            return string.Join("\n", lines.Select(x => x.Length >= indent ? x[indent..] : x));
         }
         private string ResolveSeeElement(AssemblyDocumentationMemberSignature element, Match m) => ResolveCref(element, m.Groups[1].Value) ?? string.Empty;
         private string ResolveCref(AssemblyDocumentationMemberSignature element, string cref)
@@ -227,6 +224,6 @@ namespace DocBites.Reflection
         }
 
         public AssemblyDocumentationMember GetMember(AssemblyDocumentationMemberKind kind, string memberFullName) => GetMember((char)kind + ":" + memberFullName);
-        public AssemblyDocumentationMember GetMember(string memberDocsSignature) => _members.TryGetValue(memberDocsSignature, out var member) ? member : null;
+        public AssemblyDocumentationMember GetMember(string memberDocsSignature) => _members.GetValueOrDefault(memberDocsSignature);
     }
 }

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Text;
 
 namespace DocBites.Reflection
@@ -8,7 +7,7 @@ namespace DocBites.Reflection
         internal static CodeLanguageProvider Instance { get; } = new CSharpLanguageProvider();
 
         public override CodeLanguage Name => CodeLanguage.CSharp;
-        protected override Dictionary<string, string> Aliases { get; } = new Dictionary<string, string>()
+        protected override Dictionary<string, string> Aliases { get; } = new()
         {
             {"System.Boolean","bool"},
             {"System.Byte","byte"},
@@ -164,7 +163,7 @@ namespace DocBites.Reflection
                 var name = model.DeclaringType.Name;
 
                 var index = name.IndexOf('`');
-                sb.Append(index > 0 ? name.Substring(0, index) : name);
+                sb.Append(index > 0 ? name[..index] : name);
             }
             else if (OperatorNames.TryGetSymbol(model.Name, out var operatorSymbol))
             {
@@ -264,7 +263,7 @@ namespace DocBites.Reflection
                     sb.Append("in ");
 
                 if ((parameter.IsOut || parameter.IsRef) && name.EndsWith("&"))
-                    sb.Append((parameter.IsOut ? "out " : "ref ") + name.Substring(0, name.Length - 1));
+                    sb.Append((parameter.IsOut ? "out " : "ref ") + name[..^1]);
                 else
                     sb.Append(name);
 

@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
 using System.Text;
 using DocBites.Reflection;
 using TagBites.IO;
@@ -10,25 +6,19 @@ using TagBites.Text.Markdown;
 
 namespace DocBites.Docs
 {
-    public class DocumentationBuilder
+    public class DocumentationBuilder(ProductModel product, IApiDocumentationReferenceResolver apiReferenceResolver)
     {
-        protected ProductModel Product { get; }
-        protected IApiDocumentationReferenceResolver ApiReferenceResolver { get; }
+        protected ProductModel Product { get; } = product ?? throw new ArgumentNullException(nameof(product));
+        protected IApiDocumentationReferenceResolver ApiReferenceResolver { get; } = apiReferenceResolver ?? throw new ArgumentNullException(nameof(apiReferenceResolver));
 
         public string MenuFilterFileName { get; set; }
         public bool TitleHeaders { get; set; }
 
         /// <summary>
-        /// Gets or sets a value indicating whether types and members marked with
-        /// <see cref="EditorBrowsableState.Never"/> are documented. Default: <c>false</c>.
+        /// Gets or sets a value indicating whether types and members marked with <see cref="EditorBrowsableState.Never"/> are documented.
+        /// Default: <c>false</c>.
         /// </summary>
         public bool IncludeHidden { get; set; }
-
-        public DocumentationBuilder(ProductModel product, IApiDocumentationReferenceResolver apiReferenceResolver)
-        {
-            Product = product ?? throw new ArgumentNullException(nameof(product));
-            ApiReferenceResolver = apiReferenceResolver ?? throw new ArgumentNullException(nameof(apiReferenceResolver));
-        }
 
 
         public void BuildDocumentation(DirectoryLink directory)
@@ -75,7 +65,7 @@ namespace DocBites.Docs
                     var document = new MarkdownDocument();
                     builder.WriteTypeDoc(document, type);
 
-                    var fileName = ApiDocumentationReferenceResolver.CorrectMemberUrlName(type.GetDocsSignatureString().Substring(2)) + ".md";
+                    var fileName = ApiDocumentationReferenceResolver.CorrectMemberUrlName(type.GetDocsSignatureString()[2..]) + ".md";
 
                     WriteDocument(directory, fileName, document);
                 }

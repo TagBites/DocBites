@@ -1,37 +1,26 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace DocBites.Nuget
 {
-    public class NugetFeed
+    public class NugetFeed(string serviceIndexUrl = null)
     {
         public const string DefaultServiceIndexUrl = "https://api.nuget.org/v3/index.json";
         private const string PackageBaseAddressType = "PackageBaseAddress/3.0.0";
 
-        private readonly HttpClient _client = new HttpClient();
+        private readonly HttpClient _client = new();
         private string _packageBaseAddress;
 
-        public string ServiceIndexUrl { get; }
+        public string ServiceIndexUrl { get; } = string.IsNullOrEmpty(serviceIndexUrl) ? DefaultServiceIndexUrl : serviceIndexUrl;
 
         /// <summary>
         /// Password of the basic authorization header sent to the feed.
         /// </summary>
         public string Token { get; set; }
         public string User { get; set; }
-
-        public NugetFeed(string serviceIndexUrl = null)
-        {
-            ServiceIndexUrl = string.IsNullOrEmpty(serviceIndexUrl) ? DefaultServiceIndexUrl : serviceIndexUrl;
-        }
 
 
         /// <summary>
@@ -149,7 +138,7 @@ namespace DocBites.Nuget
             var index = source.LastIndexOf('@');
 
             return index > 0 && index < source.Length - 1
-                ? (source.Substring(0, index), source.Substring(index + 1))
+                ? (source[..index], source[(index + 1)..])
                 : (source, null);
         }
     }

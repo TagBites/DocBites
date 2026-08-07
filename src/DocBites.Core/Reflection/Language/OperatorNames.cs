@@ -1,10 +1,8 @@
-using System.Collections.Generic;
-
 namespace DocBites.Reflection
 {
     internal static class OperatorNames
     {
-        private static readonly Dictionary<string, string> s_symbols = new Dictionary<string, string>
+        private static readonly Dictionary<string, string> s_symbols = new()
         {
             { "op_Addition", "+" },
             { "op_Subtraction", "-" },

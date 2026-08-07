@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Mono.Cecil;
 
@@ -8,9 +5,9 @@ namespace DocBites.Reflection
 {
     internal class TypeManager
     {
-        private readonly Dictionary<TypeReference, string> _qualifiedTypeNames = new Dictionary<TypeReference, string>();
-        private readonly Dictionary<string, ITypeReferenceModel> _types = new Dictionary<string, ITypeReferenceModel>();
-        private readonly Dictionary<string, AssemblyReferenceModel> _assemblies = new Dictionary<string, AssemblyReferenceModel>();
+        private readonly Dictionary<TypeReference, string> _qualifiedTypeNames = new();
+        private readonly Dictionary<string, ITypeReferenceModel> _types = new();
+        private readonly Dictionary<string, AssemblyReferenceModel> _assemblies = new();
 
 
         public AssemblyReferenceModel ResolveAssembly(string assemblyName)
@@ -41,7 +38,7 @@ namespace DocBites.Reflection
                 sb.Append(", Version=");
                 sb.Append(anr.Version);
             }
-            else if (type.Module.Assembly is AssemblyDefinition a)
+            else if (type.Module.Assembly is { } a)
             {
                 sb.Append(", Version=");
                 sb.Append(a.Name.Version);
@@ -205,7 +202,7 @@ namespace DocBites.Reflection
             var i = text.IndexOf('<');
             if (i > 0)
             {
-                arguments = new List<ITypeReferenceModel>();
+                arguments = [];
                 var last = text.LastIndexOf('>');
                 var level = 0;
                 var start = 0;
@@ -234,7 +231,7 @@ namespace DocBites.Reflection
             i = text.IndexOf(',', Math.Max(0, text.IndexOf(']')));
             if (i > 0)
             {
-                assembly = i > 0 ? text.Substring(i + 1).Trim() : null;
+                assembly = text[(i + 1)..].Trim();
                 text = text.Remove(i);
             }
 
@@ -267,13 +264,13 @@ namespace DocBites.Reflection
                     if (name.EndsWith("]"))
                     {
                         i = name.LastIndexOf('[');
-                        specializedType.Add(name.Substring(i));
-                        name = name.Substring(0, i);
+                        specializedType.Add(name[i..]);
+                        name = name[..i];
                     }
                     else
                     {
                         specializedType.Add(name.Substring(name.Length - 1, 1));
-                        name = name.Substring(0, name.Length - 1);
+                        name = name[..^1];
                     }
                 }
 
@@ -283,8 +280,8 @@ namespace DocBites.Reflection
                 i = name.LastIndexOf('.');
                 if (i > 0)
                 {
-                    ns = name.Substring(0, i);
-                    name = name.Substring(i + 1);
+                    ns = name[..i];
+                    name = name[(i + 1)..];
                 }
 
                 // Generic parameter
@@ -299,7 +296,7 @@ namespace DocBites.Reflection
                 if (name[0] == '$')
                 {
                     isGenericParameter = true;
-                    name = name.Substring(1);
+                    name = name[1..];
 
                     var idx = name.IndexOf('`');
                     name = name.Remove(idx, 1);
@@ -310,12 +307,9 @@ namespace DocBites.Reflection
                         name = name.Remove(idx, 1);
                     }
 
-                    genericParameterPosition = int.Parse(name.Substring(idx));
-                    name = name.Substring(0, idx);
+                    genericParameterPosition = int.Parse(name[idx..]);
+                    name = name[..idx];
                 }
-
-                if (name.EndsWith(")"))
-                    ;
 
                 // Is generic
                 if (isGenericParameter)
@@ -564,7 +558,7 @@ namespace DocBites.Reflection
             {
                 var idx = fullName.IndexOf('`');
                 if (idx > 0)
-                    fullName = fullName.Substring(0, idx);
+                    fullName = fullName[..idx];
 
                 parameters = $"{{{string.Join(",", definition.GetLocalArguments().Select(x => GetDocsSignatureTypeReference(x, true)))}}}";
             }

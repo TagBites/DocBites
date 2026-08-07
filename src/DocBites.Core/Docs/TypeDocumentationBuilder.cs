@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using DocBites.Reflection;
 using TagBites.Text.Markdown;
 
@@ -21,17 +19,14 @@ namespace DocBites.Docs
         /// </summary>
         public bool IncludeTitleHeader { get; set; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether members marked with
-        /// <see cref="EditorBrowsableState.Never"/> are documented. Default: <c>false</c>.
-        /// </summary>
+        /// <inheritdoc cref="DocumentationBuilder.IncludeHidden"/>
         public bool IncludeHidden { get; set; }
 
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
         {
-            var section = IncludeTitleHeader
-                ? (MarkdownContentElement)document.AddSection(type.GetFriendlyName(Language))
+            MarkdownContentElement section = IncludeTitleHeader
+                ? document.AddSection(type.GetFriendlyName(Language))
                 : document;
 
             var header = "Namespace: " + MarkdownText.Bold(type.GetFriendlyNamespace(true, Language))
@@ -85,20 +80,20 @@ namespace DocBites.Docs
             if (!string.IsNullOrEmpty(type.Remarks))
                 section.AddSection(2, "Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
 
-            WriteMembers(section, "Constructors", type.GetConstructors().ToList());
+            WriteMembers(section, "Constructors", [.. type.GetConstructors()]);
 
             if (type.Kind == TypeKind.Enum)
                 WriteEnumFields(section, type);
             else
                 WriteMembers(section, "Fields", type.Fields);
-            WriteMembers(section, "Properties", type.GetNamedProperties().ToList());
-            WriteMembers(section, "Indexers", type.GetIndexers().ToList());
-            WriteMembers(section, "Methods", type.GetNamedMethods().ToList());
+            WriteMembers(section, "Properties", [.. type.GetNamedProperties()]);
+            WriteMembers(section, "Indexers", [.. type.GetIndexers()]);
+            WriteMembers(section, "Methods", [.. type.GetNamedMethods()]);
             WriteMembers(section, "Events", type.Events);
         }
         private void WriteMembers<T>(MarkdownContentElement typeSection, string name, IList<T> members) where T : MemberModel
         {
-            members = members.Where(IsBrowsable).ToList();
+            members = [.. members.Where(IsBrowsable)];
             if (members.Count == 0)
                 return;
 
@@ -197,16 +192,16 @@ namespace DocBites.Docs
 
                 var argumentIndex = name.IndexOf('<');
                 if (argumentIndex > 0)
-                    name = name.Substring(0, argumentIndex);
+                    name = name[..argumentIndex];
 
                 var fullName = type.GetFriendlyName(FriendlyNameOptions.Full);
                 link = string.IsNullOrEmpty(typeUrl)
                     ? name
-                    : MarkdownText.Link(MarkdownText.Raw(name), typeUrl, fullName == name ? null : fullName).Markdown;
+                    : MarkdownText.Link(MarkdownText.Raw(name), typeUrl, (fullName == name ? null : fullName)!).Markdown;
 
                 if (type.Arguments.Count > 0)
                 {
-                    var types = type.Arguments.Select(x => GetTypeLink(x));
+                    var types = type.Arguments.Select(GetTypeLink);
                     link = link + "<" + string.Join(", ", types) + ">";
                 }
             }
@@ -289,7 +284,7 @@ namespace DocBites.Docs
                             continue;
 
                         if (!_derivedMap.TryGetValue(baseSignature, out var list))
-                            _derivedMap[baseSignature] = list = new List<TypeModel>();
+                            _derivedMap[baseSignature] = list = [];
 
                         list.Add(productType);
                     }
@@ -298,7 +293,7 @@ namespace DocBites.Docs
                     list.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
             }
 
-            return _derivedMap.TryGetValue(type.Signature, out var derived) ? derived : (IList<TypeModel>)System.Array.Empty<TypeModel>();
+            return _derivedMap.TryGetValue(type.Signature, out var derived) ? derived : Array.Empty<TypeModel>();
         }
 
         private TypeModel ResolveTypeModel(ITypeReferenceModel type)
@@ -315,7 +310,7 @@ namespace DocBites.Docs
                     _typeMap.TryAdd(productType.Signature, productType);
             }
 
-            return _typeMap.TryGetValue(type.Signature, out var resolved) ? resolved : null;
+            return _typeMap.GetValueOrDefault(type.Signature);
         }
 
         public bool IsBrowsable(MemberModel member) => IncludeHidden || member.Browsable != EditorBrowsableState.Never;

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace DocBites.Reflection
@@ -15,7 +11,7 @@ namespace DocBites.Reflection
         public AssemblyDocumentationMemberKind Kind => (AssemblyDocumentationMemberKind)Signature[0];
 
         public string Signature { get; }
-        public string SignatureWithoutKind => Signature.Substring(2);
+        public string SignatureWithoutKind => Signature[2..];
 
         public string Namespace
         {
@@ -23,7 +19,7 @@ namespace DocBites.Reflection
             {
                 var index = FullTypeName.LastIndexOf('.');
                 if (index > 0)
-                    return FullTypeName.Substring(0, index);
+                    return FullTypeName[..index];
 
                 return null;
             }
@@ -38,7 +34,7 @@ namespace DocBites.Reflection
                 if (_typeGenericParametersCount == 0)
                     return name;
 
-                name = name.Substring(0, name.IndexOf('`')) + "<";
+                name = name[..name.IndexOf('`')] + "<";
 
                 for (var i = 0; i < _typeGenericParametersCount; i++)
                 {
@@ -58,7 +54,7 @@ namespace DocBites.Reflection
                 var name = FullTypeName;
                 var index = name.LastIndexOf('.');
                 if (index > 0)
-                    return name.Substring(index + 1);
+                    return name[(index + 1)..];
 
                 return name;
             }
@@ -70,7 +66,7 @@ namespace DocBites.Reflection
                 var name = FullInvokableTypeName;
                 var index = name.LastIndexOf('.');
                 if (index > 0)
-                    return name.Substring(index + 1);
+                    return name[(index + 1)..];
 
                 return name;
             }
@@ -92,7 +88,7 @@ namespace DocBites.Reflection
                     return name;
                 }
 
-                name = name.Substring(0, name.IndexOf('`'));
+                name = name[..name.IndexOf('`')];
                 if (name == "#ctor")
                     name = TypeName;
 
@@ -122,7 +118,7 @@ namespace DocBites.Reflection
                 if (index < 0)
                     return text + "()";
 
-                text = text.Substring(index)
+                text = text[index..]
                     .Replace('{', '<')
                     .Replace('}', '>');
 
@@ -144,7 +140,7 @@ namespace DocBites.Reflection
                     if (isMember)
                         number += _typeGenericParametersCount;
 
-                    text = text.Substring(0, i) + GetGenericParameterName(number) + text.Substring(end);
+                    text = text[..i] + GetGenericParameterName(number) + text[end..];
                 }
 
                 return text;
@@ -235,7 +231,7 @@ namespace DocBites.Reflection
 
             if (docMemberSignature[0] == 'T')
             {
-                typeName = docMemberSignature.Substring(2);
+                typeName = docMemberSignature[2..];
                 memberName = typeName;
             }
             else
@@ -248,7 +244,7 @@ namespace DocBites.Reflection
                     if (typeIndex < 0)
                         return false;
 
-                    typeName = docMemberSignature.Substring(2, typeIndex - 2);
+                    typeName = docMemberSignature[2..typeIndex];
                     memberName = docMemberSignature.Substring(typeIndex + 1, variantIndex - typeIndex - 1);
                 }
                 else
@@ -257,8 +253,8 @@ namespace DocBites.Reflection
                     if (typeIndex < 0)
                         return false;
 
-                    typeName = docMemberSignature.Substring(2, typeIndex - 2);
-                    memberName = docMemberSignature.Substring(typeIndex + 1);
+                    typeName = docMemberSignature[2..typeIndex];
+                    memberName = docMemberSignature[(typeIndex + 1)..];
                 }
             }
 
@@ -270,7 +266,7 @@ namespace DocBites.Reflection
                 return false;
             if (index > 0)
             {
-                if (!byte.TryParse(typeName.Substring(index + 1), out typeGenericParametersCount))
+                if (!byte.TryParse(typeName[(index + 1)..], out typeGenericParametersCount))
                     typeGenericParametersCount = 0;
             }
 
@@ -288,7 +284,7 @@ namespace DocBites.Reflection
                     if (index + 2 >= memberName.Length || memberName[index + 1] != '`')
                         return false;
 
-                    if (!byte.TryParse(memberName.Substring(index + 2), out memberGenericParametersCount))
+                    if (!byte.TryParse(memberName[(index + 2)..], out memberGenericParametersCount))
                         memberGenericParametersCount = 0;
                 }
             }

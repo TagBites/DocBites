@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace DocBites
+namespace DocBites.Utils
 {
     internal static class CollectionHelper
     {
@@ -20,8 +16,8 @@ namespace DocBites
         public static IEnumerable<T> GetRecursive<T>(T root, Func<T, IEnumerable<T>> getNextElements)
         {
             return root != null
-                ? GetRecursive(new[] { root }, getNextElements)
-                : Enumerable.Empty<T>();
+                ? GetRecursive([root], getNextElements)
+                : [];
         }
         public static IEnumerable<T> GetRecursive<T>(IEnumerable<T> roots, Func<T, IEnumerable<T>> getNextElements)
         {
@@ -52,8 +48,8 @@ namespace DocBites
         public static IEnumerable<TI> GetRecursive<T, TI>(T root, Func<T, IEnumerable<T>> getNextElements, Func<T, TI> getItem)
         {
             return root != null
-                ? GetRecursive(new[] { root }, getNextElements, getItem)
-                : Enumerable.Empty<TI>();
+                ? GetRecursive([root], getNextElements, getItem)
+                : [];
         }
         public static IEnumerable<TI> GetRecursive<T, TI>(IEnumerable<T> roots, Func<T, IEnumerable<T>> getNextElements, Func<T, TI> getItem)
         {
@@ -72,8 +68,8 @@ namespace DocBites
         public static IEnumerable<TI> GetRecursiveMany<T, TI>(T root, Func<T, IEnumerable<T>> getNextElements, Func<T, IEnumerable<TI>> getItems)
         {
             return root != null
-                ? GetRecursiveMany(new[] { root }, getNextElements, getItems)
-                : Enumerable.Empty<TI>();
+                ? GetRecursiveMany([root], getNextElements, getItems)
+                : [];
         }
         public static IEnumerable<TI> GetRecursiveMany<T, TI>(IEnumerable<T> roots, Func<T, IEnumerable<T>> getNextElements, Func<T, IEnumerable<TI>> getItems)
         {

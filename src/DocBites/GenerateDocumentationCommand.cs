@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using DocBites.Docs;
 using DocBites.Nuget;
 using DocBites.Reflection;
@@ -66,7 +60,6 @@ namespace DocBites
         public string MenuFilterFileName { get; set; }
 
 
-        public void Execute() => ExecuteAsync().GetAwaiter().GetResult();
         public async Task ExecuteAsync(CancellationToken token = default)
         {
             var packages = new List<NugetPackage>();
@@ -93,7 +86,7 @@ namespace DocBites
                     IncludeHidden = IncludeHidden
                 };
 
-                using (var archive = OpenOutput(out var directory))
+                using (var _ = OpenOutput(out var directory))
                     builder.BuildDocumentation(directory);
 
                 Console.WriteLine("Documentation written to {0}.", Output);
@@ -130,7 +123,7 @@ namespace DocBites
 
             return AssemblyAnalyzer.LoadAssemblies(files);
         }
-        private IDisposable OpenOutput(out DirectoryLink directory)
+        private FileSystem OpenOutput(out DirectoryLink directory)
         {
             if (!Output.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {

@@ -1,5 +1,3 @@
-using System.IO;
-using System.Linq;
 using DocBites.Reflection;
 using Xunit;
 
@@ -21,7 +19,7 @@ namespace DocBites.Tests
         {
             var assembly = LoadMergedTestAssembly();
 
-            Assert.Equal(new[] { "net10.0", "netstandard2.0" }, assembly.Frameworks.OrderBy(x => x));
+            Assert.Equal(["net10.0", "netstandard2.0"], assembly.Frameworks.OrderBy(x => x));
             Assert.Single(assembly.Types, x => x.Name == "TargetsClass");
         }
 
@@ -40,10 +38,10 @@ namespace DocBites.Tests
             var assembly = LoadMergedTestAssembly();
 
             var modernMethod = assembly.Types.First(x => x.Name == "TargetsClass").GetMembers().First(x => x.Name == "ModernMethod");
-            Assert.Equal(new[] { "net10.0" }, modernMethod.Frameworks);
+            Assert.Equal(["net10.0"], modernMethod.Frameworks);
 
             var modernType = assembly.Types.First(x => x.Name == "ModernOnlyClass");
-            Assert.Equal(new[] { "net10.0" }, modernType.Frameworks);
+            Assert.Equal(["net10.0"], modernType.Frameworks);
         }
 
         [Fact]

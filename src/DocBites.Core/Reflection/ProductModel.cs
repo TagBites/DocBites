@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using TagBites.IO;
-
 namespace DocBites.Reflection
 {
     public sealed class ProductModel
@@ -18,14 +12,16 @@ namespace DocBites.Reflection
         {
             Parallel.ForEach(Assemblies, item =>
             {
-                foreach (var file in item.Files.Count > 0 ? item.Files : new[] { item.File })
+                foreach (var file in item.Files.Count > 0 ? item.Files : [item.File])
                 {
-                    var documentationFile = file.Parent.GetFile(file.NameWithoutExtension + ".xml");
-                    if (!documentationFile.Exists)
+                    var documentationFile = file.Parent?.GetFile(file.NameWithoutExtension + ".xml");
+                    if (documentationFile?.Exists != true)
                         continue;
 
-                    var assemblyDocs = new AssemblyDocumentation();
-                    assemblyDocs.ReferenceResolver = referenceResolver;
+                    var assemblyDocs = new AssemblyDocumentation
+                    {
+                        ReferenceResolver = referenceResolver
+                    };
 
                     using (var stream = documentationFile.OpenRead())
                         assemblyDocs.Load(stream);
@@ -36,7 +32,7 @@ namespace DocBites.Reflection
             });
         }
 
-        public IEnumerable<TypeModel> GetTypes() => Assemblies.SelectMany(x => x.Types).ToList();
+        public IEnumerable<TypeModel> GetTypes() => [.. Assemblies.SelectMany(x => x.Types)];
 
         public override string ToString()
         {

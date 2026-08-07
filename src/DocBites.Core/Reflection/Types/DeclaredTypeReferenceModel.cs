@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace DocBites.Reflection
 {
     public class DeclaredTypeReferenceModel : TypeReferenceModel

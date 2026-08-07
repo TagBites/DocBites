@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace DocBites.Reflection
 {
     public sealed class PropertyModel : MemberModel
@@ -17,7 +14,7 @@ namespace DocBites.Reflection
         public override ITypeReferenceModel ResultType => PropertyType;
         public ITypeReferenceModel PropertyType { get; internal set; }
 
-        public List<ParameterModel> Parameters { get; internal set; } = new List<ParameterModel>();
+        public List<ParameterModel> Parameters { get; internal set; } = [];
         public MethodModel GetMethod { get; internal set; }
         public MethodModel SetMethod { get; internal set; }
     }

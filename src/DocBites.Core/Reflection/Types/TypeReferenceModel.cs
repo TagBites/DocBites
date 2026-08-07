@@ -1,14 +1,10 @@
-using System.Collections.Generic;
-
 namespace DocBites.Reflection
 {
-    public abstract class TypeReferenceModel : ITypeReferenceModel
+    public abstract class TypeReferenceModel(string name) : ITypeReferenceModel
     {
-        public static readonly ITypeReferenceModel[] EmptyTypes = new ITypeReferenceModel[0];
+        public static readonly ITypeReferenceModel[] EmptyTypes = [];
 
-        private string _signature;
-
-        public string Signature => _signature ?? (_signature = TypeManager.GetSignature(this));
+        public string Signature => field ??= TypeManager.GetSignature(this);
 
         public virtual bool IsSpecializedType => false;
         public virtual bool IsGenericParameter => false;
@@ -16,14 +12,9 @@ namespace DocBites.Reflection
         public virtual ITypeReferenceModel DeclaringType => null;
         public virtual AssemblyReferenceModel Assembly => null;
         public virtual string Namespace => null;
-        public string Name { get; }
+        public string Name { get; } = name;
 
         public virtual IList<ITypeReferenceModel> Arguments => EmptyTypes;
-
-        protected TypeReferenceModel(string name)
-        {
-            Name = name;
-        }
 
 
         public override string ToString() => this.GetFriendlyName();

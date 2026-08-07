@@ -1,5 +1,3 @@
-using System;
-
 namespace DocBites.Nuget
 {
     public enum NugetPackageErrorType

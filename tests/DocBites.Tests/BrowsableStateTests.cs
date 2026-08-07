@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Linq;
 using DocBites.Docs;
 using DocBites.Reflection;
 using DocBites.Tests.Assembly;
@@ -47,7 +46,7 @@ namespace DocBites.Tests
         }
 
         private static PropertyModel GetProperty(TypeModel type, string name) => type.Properties.Single(x => x.Name == name);
-        private static string WriteType(System.Type type, bool includeHidden)
+        private static string WriteType(Type type, bool includeHidden)
         {
             var document = new MarkdownDocument();
             var builder = new TypeDocumentationBuilder

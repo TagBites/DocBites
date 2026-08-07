@@ -1,7 +1,4 @@
-using System.IO;
-using System.Linq;
 using DocBites.Nuget;
-using TagBites.IO;
 using TagBites.IO.Zip;
 using Xunit;
 
@@ -35,7 +32,7 @@ namespace DocBites.Tests
             using var package = new NugetPackage("Sample", "1.0.0", fileName);
 
             Assert.Equal(
-                new[] { "/lib/net8.0/Sample.dll", "/lib/netstandard2.0/Sample.dll" },
+                ["/lib/net8.0/Sample.dll", "/lib/netstandard2.0/Sample.dll"],
                 package.GetLibraries().Select(x => x.FullName));
         }
 

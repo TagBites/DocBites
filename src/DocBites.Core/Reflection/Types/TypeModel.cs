@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 namespace DocBites.Reflection
 {
     public class TypeModel : MemberModel, ITypeReferenceModel
@@ -38,7 +35,7 @@ namespace DocBites.Reflection
 
         bool ITypeReferenceModel.IsGenericParameter => false;
         bool ITypeReferenceModel.IsSpecializedType => false;
-        IList<ITypeReferenceModel> ITypeReferenceModel.Arguments => GenericParameters.Cast<ITypeReferenceModel>().ToList();
+        IList<ITypeReferenceModel> ITypeReferenceModel.Arguments => [.. GenericParameters.Cast<ITypeReferenceModel>()];
 
 
         internal void AddMember(MemberModel member)

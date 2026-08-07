@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Xml.Linq;
 using DocBites.Reflection;
 using Xunit;
@@ -177,7 +176,7 @@ namespace DocBites.Tests
             var assembly = new AssemblyAnalyzer().Analyze(TestAssemblyProvider.TestAssemblyFileName);
 
             var documentation = new AssemblyDocumentation();
-            documentation.Load(System.IO.Path.ChangeExtension(TestAssemblyProvider.TestAssemblyFileName, ".xml"));
+            documentation.Load(Path.ChangeExtension(TestAssemblyProvider.TestAssemblyFileName, ".xml"));
             assembly.LoadDocumentation(documentation);
 
             var type = assembly.Types.First(x => x.Name == "InheritDocClass");

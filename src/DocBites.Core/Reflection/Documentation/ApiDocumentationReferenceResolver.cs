@@ -1,18 +1,18 @@
 using System.Text;
+using DocBites.Utils;
 using TagBites.Text.Markdown;
 
 namespace DocBites.Reflection
 {
     public class ApiDocumentationReferenceResolver : IApiDocumentationReferenceResolver
     {
-        private string _defaultApiUrlRoot = "https://docs.microsoft.com/dotnet/api/";
-        private readonly List<AssemblyItem> _items = new List<AssemblyItem>();
+        private readonly List<AssemblyItem> _items = [];
 
         public string DefaultApiUrlRoot
         {
-            get => _defaultApiUrlRoot;
-            set => _defaultApiUrlRoot = CorrectUrlRoot(value);
-        }
+            get;
+            set => field = CorrectUrlRoot(value);
+        } = "https://docs.microsoft.com/dotnet/api/";
 
         /// <summary>
         /// Gets or sets a value indicating whether links to registered assemblies skip the url root.
@@ -23,10 +23,6 @@ namespace DocBites.Reflection
 
         public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
         {
-            // TODO
-            // Dictionary<TKey,TValue>.ICollection<KeyValuePair<TKey,TValue>>.Contains(KeyValuePair<TKey,TValue>) Method 
-            // /api/system.collections.generic.dictionary-2.system-collections-generic-icollection-system-collections-generic-keyvaluepair-tkey-tvalue---contains
-
             if (string.IsNullOrEmpty(reference.FullTypeName))
                 return null;
 
@@ -66,18 +62,18 @@ namespace DocBites.Reflection
                 _items.Add(item);
         }
 
-        private static IList<string> GetGenericParameterNames(AssemblyDocumentationMemberSignature reference, AssemblyItem item)
+        private static List<string> GetGenericParameterNames(AssemblyDocumentationMemberSignature reference, AssemblyItem item)
         {
             if (item != null)
             {
                 if (reference.Kind == AssemblyDocumentationMemberKind.Type)
                 {
                     if (item.TypeModels.TryGetValue(reference.FullTypeName, out var type))
-                        return type.GenericParameters.Select(x => x.Name).ToList();
+                        return [.. type.GenericParameters.Select(x => x.Name)];
                 }
                 else if (item.Members.TryGetValue(reference.Signature, out var member))
                 {
-                    var names = (member.DeclaringType as TypeModel)?.GenericParameters.Select(x => x.Name).ToList() ?? new List<string>();
+                    var names = (member.DeclaringType as TypeModel)?.GenericParameters.Select(x => x.Name).ToList() ?? [];
 
                     if (member is MethodModel method)
                         names.AddRange(method.GenericParameters.Select(x => x.Name));
@@ -100,7 +96,7 @@ namespace DocBites.Reflection
                 return string.Empty;
 
             urlRoot = urlRoot.Replace("\\", "/");
-            if (urlRoot[urlRoot.Length - 1] != '/')
+            if (urlRoot[^1] != '/')
                 urlRoot += '/';
 
             return urlRoot;
@@ -126,7 +122,7 @@ namespace DocBites.Reflection
                     default:
                         if (char.IsLetterOrDigit(c))
                             text.Append(char.ToLowerInvariant(c));
-                        else if (text.Length > 0 && text[text.Length - 1] != '-')
+                        else if (text.Length > 0 && text[^1] != '-')
                             text.Append('-');
                         break;
                 }
@@ -151,61 +147,42 @@ namespace DocBites.Reflection
             return new string(text);
         }
 
-        private class AssemblyItem
+        private class AssemblyItem(AssemblyModel assembly, string apiUrlRoot)
         {
-            private HashSet<string> _types;
-            private Dictionary<string, TypeModel> _typeModels;
-            private Dictionary<string, MemberModel> _members;
+            private AssemblyModel Assembly { get; } = assembly;
+            public string ApiUrlRoot { get; } = apiUrlRoot;
 
-            public AssemblyModel Assembly { get; }
-            public string ApiUrlRoot { get; }
-
-            public HashSet<string> Types
-            {
-                get
-                {
-                    if (_types == null)
-                        _types = new HashSet<string>(Assembly.Types.Select(x => x.FullName));
-
-                    return _types;
-                }
-            }
+            public HashSet<string> Types => field ??= [.. Assembly.Types.Select(x => x.FullName)];
             public Dictionary<string, TypeModel> TypeModels
             {
                 get
                 {
-                    if (_typeModels == null)
+                    if (field == null)
                     {
-                        _typeModels = new Dictionary<string, TypeModel>();
+                        field = new Dictionary<string, TypeModel>();
 
                         foreach (var type in Assembly.Types)
-                            _typeModels[type.FullName] = type;
+                            field[type.FullName] = type;
                     }
 
-                    return _typeModels;
+                    return field;
                 }
             }
             public Dictionary<string, MemberModel> Members
             {
                 get
                 {
-                    if (_members == null)
+                    if (field == null)
                     {
-                        _members = new Dictionary<string, MemberModel>();
+                        field = new Dictionary<string, MemberModel>();
 
                         // An assembly may hold members sharing one documentation identifier, the first one wins
                         foreach (var member in CollectionHelper.GetRecursive<MemberModel>(Assembly.Types, x => (x as TypeModel)?.GetMembers()))
-                            _members.TryAdd(member.GetDocsSignatureString(), member);
+                            field.TryAdd(member.GetDocsSignatureString(), member);
                     }
 
-                    return _members;
+                    return field;
                 }
-            }
-
-            public AssemblyItem(AssemblyModel assembly, string apiUrlRoot)
-            {
-                Assembly = assembly;
-                ApiUrlRoot = apiUrlRoot;
             }
         }
     }

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace DocBites.Reflection
 {
     public static class AssemblyModelMerger
@@ -13,7 +9,7 @@ namespace DocBites.Reflection
             var merged = new List<AssemblyModel>();
 
             foreach (var group in assemblies.GroupBy(x => x.AssemblyName))
-                merged.Add(group.Count() == 1 ? Single(group.First()) : Merge(group.ToList()));
+                merged.Add(group.Count() == 1 ? Single(group.First()) : Merge([.. group]));
 
             return merged;
         }
@@ -118,7 +114,7 @@ namespace DocBites.Reflection
             if (frameworks == null || frameworks.Count >= allFrameworks.Count)
                 return null;
 
-            return allFrameworks.Where(frameworks.Contains).ToList();
+            return [.. allFrameworks.Where(frameworks.Contains)];
         }
     }
 }

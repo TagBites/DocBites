@@ -1,14 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.Text;
 
 namespace DocBites.Reflection
 {
     public abstract class CodeLanguageProvider
     {
-        private static CodeLanguageProvider s_default;
-
-        public static CodeLanguageProvider Default { get => s_default ?? (s_default = CSharpLanguageProvider.Instance); set => s_default = value; }
+        public static CodeLanguageProvider Default
+        {
+            get => field ??= CSharpLanguageProvider.Instance;
+            set;
+        }
 
         public abstract CodeLanguage Name { get; }
         protected virtual string NamespaceSeparator => ".";
@@ -29,7 +29,7 @@ namespace DocBites.Reflection
                 return null;
 
             var fullName = (model.Namespace ?? string.Empty) + "." + model.Name;
-            return Aliases.TryGetValue(fullName, out var alias) ? alias : null;
+            return Aliases.GetValueOrDefault(fullName);
         }
         public virtual string GetTypeFriendlyName(ITypeReferenceModel model, in FriendlyNameOptions options)
         {
@@ -68,7 +68,7 @@ namespace DocBites.Reflection
             }
 
             var idx = model.Name.IndexOf('`');
-            sb.Append(idx > 0 ? model.Name.Substring(0, idx) : model.Name);
+            sb.Append(idx > 0 ? model.Name[..idx] : model.Name);
 
             // Arguments
             var parameters = GetGenericParametersSyntax(model.GetLocalArguments(), options);

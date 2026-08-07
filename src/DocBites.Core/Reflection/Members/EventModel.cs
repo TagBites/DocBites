@@ -1,5 +1,3 @@
-using System;
-
 namespace DocBites.Reflection
 {
     public sealed class EventModel : MemberModel

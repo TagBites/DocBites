@@ -1,12 +1,8 @@
 namespace DocBites.Reflection
 {
-    public sealed class GenericParameterTypeModel : GenericParameterTypeReferenceModel
+    public sealed class GenericParameterTypeModel(string name, bool isMethodGenericParameter, int position) : GenericParameterTypeReferenceModel(name, isMethodGenericParameter, position)
     {
         public string Summary { get; internal set; }
-
-        public GenericParameterTypeModel(string name, bool isMethodGenericParameter, int position)
-            : base(name, isMethodGenericParameter, position)
-        { }
 
 
         public override string ToString() => Name;

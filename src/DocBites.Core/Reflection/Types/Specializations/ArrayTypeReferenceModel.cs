@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace DocBites.Reflection
 {
     public class ArrayTypeReferenceModel : SpecializedTypeReferenceModel
@@ -11,7 +8,7 @@ namespace DocBites.Reflection
             get
             {
                 if (SpecializedType.Length == 0)
-                    return new[] { (0, (int?)null) };
+                    return [(0, null)];
 
                 var v = SpecializedType.Substring(1, SpecializedType.Length - 2);
                 var parts = v.Split(',');
@@ -23,7 +20,7 @@ namespace DocBites.Reflection
                         result[i] = (0, null);
                     else
                     {
-                        var ranges = parts[i].Split(new[] { ".." }, StringSplitOptions.None);
+                        var ranges = parts[i].Split([".."], StringSplitOptions.None);
                         var from = ranges[0].Length == 0 ? 0 : int.Parse(ranges[0]);
                         var to = ranges[1].Length == 0 ? (int?)null : int.Parse(ranges[1]);
                         result[i] = (from, to);
