@@ -14,6 +14,7 @@ namespace DocBites.Reflection
         private readonly TypeManager _typeManager = new();
 
         public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
+        public ReferenceAssemblyResolver References { get; set; } = new();
 
 
         public AssemblyModel Analyze(string fileName)
@@ -41,7 +42,7 @@ namespace DocBites.Reflection
             ArgumentNullException.ThrowIfNull(stream);
 
             // The analysis materializes the whole model, the definition only keeps the stream open
-            using var definition = AssemblyDefinition.ReadAssembly(stream);
+            using var definition = AssemblyDefinition.ReadAssembly(stream, new ReaderParameters { AssemblyResolver = References });
 
             return Analyze(definition);
         }
@@ -488,19 +489,22 @@ namespace DocBites.Reflection
             return $"{definition.FullName}";
         }
 
-        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources, MemberAccess minimalAccess = MemberAccess.Protected)
+        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources, MemberAccess minimalAccess = MemberAccess.Protected, ReferenceAssemblyResolver references = null)
         {
             ArgumentNullException.ThrowIfNull(sources);
 
-            return LoadAssemblies(ResolveFiles(sources), minimalAccess);
+            return LoadAssemblies(ResolveFiles(sources), minimalAccess, references);
         }
-        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files, MemberAccess minimalAccess = MemberAccess.Protected)
+        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files, MemberAccess minimalAccess = MemberAccess.Protected, ReferenceAssemblyResolver references = null)
         {
             ArgumentNullException.ThrowIfNull(files);
 
             var allFiles = files.ToList();
             var assemblies = new List<AssemblyModel>();
             var analyzer = new AssemblyAnalyzer { MinimalAccess = minimalAccess };
+
+            if (references != null)
+                analyzer.References = references;
 
             Parallel.ForEach(allFiles, file =>
             {

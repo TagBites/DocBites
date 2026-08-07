@@ -82,6 +82,12 @@ namespace DocBites
         /// </summary>
         public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
 
+        /// <summary>
+        /// Assemblies the documented ones were built against. Without the one holding it,
+        /// a custom attribute with an enum argument stays unread.
+        /// </summary>
+        public ReferenceAssemblyResolver References { get; set; }
+
 
         public async Task ExecuteAsync(CancellationToken token = default)
         {
@@ -171,7 +177,7 @@ namespace DocBites
                 ProductVersion ??= packages[0].Version;
             }
 
-            return AssemblyAnalyzer.LoadAssemblies(files, MinimalAccess);
+            return AssemblyAnalyzer.LoadAssemblies(files, MinimalAccess, References);
         }
         private FileSystem OpenOutput(out DirectoryLink directory)
         {
