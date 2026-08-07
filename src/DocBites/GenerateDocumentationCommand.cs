@@ -65,11 +65,6 @@ namespace DocBites
         /// </summary>
         public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
 
-        /// <summary>
-        /// File with full type names listed in the index, one per line.
-        /// </summary>
-        public string MenuFilterFileName { get; set; }
-
 
         public async Task ExecuteAsync(CancellationToken token = default)
         {
@@ -86,7 +81,6 @@ namespace DocBites
                 var resolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = string.IsNullOrEmpty(Url) };
                 var builder = new DocumentationBuilder(product, resolver)
                 {
-                    MenuFilterFileName = MenuFilterFileName,
                     TitleHeaders = TitleHeader,
                     IncludeHidden = IncludeHidden,
                     IncludeObsolete = IncludeObsolete

@@ -68,10 +68,6 @@ namespace DocBites
             {
                 Description = "Write no progress messages"
             };
-            var menuFilter = new Option<string>("--menu-filter", "-f")
-            {
-                Description = "File with full type names listed in the index, one per line"
-            };
 
             input.Validators.Add(x =>
             {
@@ -84,7 +80,7 @@ namespace DocBites
 
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, titleHeader, includeHidden, includeObsolete, visibility, quiet, menuFilter
+                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, titleHeader, includeHidden, includeObsolete, visibility, quiet
             };
 
             command.SetAction(async (x, token) =>
@@ -105,8 +101,7 @@ namespace DocBites
                     TitleHeader = x.GetValue(titleHeader),
                     IncludeHidden = x.GetValue(includeHidden),
                     IncludeObsolete = x.GetValue(includeObsolete),
-                    MinimalAccess = x.GetValue(visibility),
-                    MenuFilterFileName = x.GetValue(menuFilter)
+                    MinimalAccess = x.GetValue(visibility)
                 };
 
                 try

@@ -11,7 +11,6 @@ namespace DocBites.Docs
         protected ProductModel Product { get; } = product ?? throw new ArgumentNullException(nameof(product));
         protected IApiDocumentationReferenceResolver ApiReferenceResolver { get; } = apiReferenceResolver ?? throw new ArgumentNullException(nameof(apiReferenceResolver));
 
-        public string MenuFilterFileName { get; set; }
         public bool TitleHeaders { get; set; }
 
         /// <summary>
@@ -32,15 +31,10 @@ namespace DocBites.Docs
             ArgumentNullException.ThrowIfNull(directory);
 
             // Index
-            var includes = !string.IsNullOrEmpty(MenuFilterFileName) && File.Exists(MenuFilterFileName)
-                ? new HashSet<string>(File.ReadLines(MenuFilterFileName).Select(x => x.Trim()))
-                : null;
-
             var indexDocument = new MarkdownDocument();
 
             var namespaces = Product.Assemblies.SelectMany(x => x.Types)
                 .Where(IsDocumented)
-                .Where(x => includes == null || includes.Contains(x.FullName))
                 .GroupBy(x => x.GetFriendlyNamespace())
                 .OrderBy(x => x.Key);
 
