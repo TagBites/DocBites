@@ -26,6 +26,16 @@ namespace DocBites.Reflection
         /// </summary>
         public Predicate<MemberModel> IsDocumented { get; set; }
 
+        /// <summary>
+        /// Gets or sets the extension appended to a link between pages, with or without the leading dot.
+        /// An empty value leaves the address without one.
+        /// </summary>
+        public string LinkExtension
+        {
+            get;
+            set => field = string.IsNullOrEmpty(value) ? string.Empty : "." + value.TrimStart('.');
+        } = string.Empty;
+
 
         public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
         {
@@ -46,9 +56,11 @@ namespace DocBites.Reflection
 
             var anchor = GetAnchorName(reference.SignatureWithoutKind);
 
+            var extension = item != null ? LinkExtension : string.Empty;
+
             var url = reference.Kind == AssemblyDocumentationMemberKind.Type
-                ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}"
-                : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}#{anchor}";
+                ? $"{urlRoot}{CorrectMemberUrlName(reference.FullMemberName)}{extension}"
+                : $"{urlRoot}{CorrectMemberUrlName(reference.FullTypeName)}{extension}#{anchor}";
             if (!withName)
                 return url;
 

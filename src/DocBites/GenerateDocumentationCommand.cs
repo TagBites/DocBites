@@ -46,6 +46,11 @@ namespace DocBites
         public string ProductVersion { get; set; }
 
         /// <summary>
+        /// Extension appended to a link between pages, with or without the leading dot. Empty by default.
+        /// </summary>
+        public string LinkExtension { get; set; }
+
+        /// <summary>
         /// Whether every type page starts with a h1 title header. Default: <c>false</c>.
         /// </summary>
         public bool TitleHeader { get; set; }
@@ -78,7 +83,11 @@ namespace DocBites
                 foreach (var assembly in assemblies)
                     product.Assemblies.Add(assembly);
 
-                var resolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = string.IsNullOrEmpty(Url) };
+                var resolver = new ApiDocumentationReferenceResolver
+                {
+                    UseRelativeUrls = string.IsNullOrEmpty(Url),
+                    LinkExtension = LinkExtension
+                };
                 var builder = new DocumentationBuilder(product, resolver)
                 {
                     TitleHeaders = TitleHeader,
