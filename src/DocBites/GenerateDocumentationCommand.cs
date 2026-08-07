@@ -163,7 +163,7 @@ namespace DocBites
         {
             if (!Output.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
-                directory = FileSystem.Local.GetDirectory(Output);
+                directory = FileSystem.Local.GetDirectory(Path.GetFullPath(Output));
 
                 if (!directory.Exists)
                     directory.Create();
