@@ -72,8 +72,9 @@ namespace DocBites.Reflection
                 if (type.Name.StartsWith("<"))
                     continue;
 
-                // Polyfill types compiled into the assembly, e.g. nullable attributes for older targets
-                if (type.Namespace == "System" || type.Namespace?.StartsWith("System.") == true)
+                // Polyfill types compiled into the assembly, e.g. nullable attributes for older targets.
+                // An assembly of the System namespace declares its own types there, and those stay.
+                if (IsForeignSystemNamespace(GetNamespace(type), model.AssemblyName))
                     continue;
 
                 // Auto generated
@@ -342,6 +343,21 @@ namespace DocBites.Reflection
             // TODO delegate
             throw new NotImplementedException();
         }
+        private static string GetNamespace(TypeDefinition definition)
+        {
+            while (definition.DeclaringType != null)
+                definition = definition.DeclaringType;
+
+            return definition.Namespace;
+        }
+        internal static bool IsForeignSystemNamespace(string space, string assemblyName)
+        {
+            if (space != "System" && space?.StartsWith("System.", StringComparison.Ordinal) != true)
+                return false;
+
+            return space != assemblyName && !space.StartsWith(assemblyName + ".", StringComparison.Ordinal);
+        }
+
         private static MemberAccess GetAccess(TypeDefinition definition)
         {
             var access = GetAccessCore(definition);
