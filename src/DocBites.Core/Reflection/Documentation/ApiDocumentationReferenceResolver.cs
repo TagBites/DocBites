@@ -166,7 +166,7 @@ namespace DocBites.Reflection
                 else if (!char.IsLetterOrDigit(c) && c != '.')
                     c = '_';
 
-                text[i] = c;
+                text[i] = char.ToLowerInvariant(c);
             }
 
             return new string(text);

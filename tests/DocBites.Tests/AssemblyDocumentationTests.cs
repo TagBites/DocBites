@@ -51,7 +51,7 @@ namespace DocBites.Tests
             var resolver = new ApiDocumentationReferenceResolver();
             AssemblyDocumentationMemberSignature.TryParse("T:System.Collections.Generic.Dictionary`2", out var reference);
 
-            Assert.Equal("[Dictionary<TKey, TValue>](https://docs.microsoft.com/dotnet/api/System.Collections.Generic.Dictionary-2 \"System.Collections.Generic.Dictionary<TKey,TValue>\")", resolver.Resolve(null, reference, true, true));
+            Assert.Equal("[Dictionary<TKey, TValue>](https://docs.microsoft.com/dotnet/api/system.collections.generic.dictionary-2 \"System.Collections.Generic.Dictionary<TKey,TValue>\")", resolver.Resolve(null, reference, true, true));
         }
 
         [Fact]
