@@ -26,6 +26,8 @@ namespace DocBites.Reflection
         public IList<string> Frameworks { get; internal set; }
 
         public EditorBrowsableState Browsable { get; internal set; }
+        public bool IsObsolete { get; internal set; }
+        public string ObsoleteMessage { get; internal set; }
 
         public string Summary { get; internal set; }
         public string Examples { get; internal set; }

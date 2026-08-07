@@ -20,6 +20,12 @@ namespace DocBites.Docs
         /// </summary>
         public bool IncludeHidden { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether types and members marked with <see cref="ObsoleteAttribute"/> are documented.
+        /// Default: <c>false</c>.
+        /// </summary>
+        public bool IncludeObsolete { get; set; }
+
 
         public void BuildDocumentation(DirectoryLink directory)
         {
@@ -33,7 +39,7 @@ namespace DocBites.Docs
             var indexDocument = new MarkdownDocument();
 
             var namespaces = Product.Assemblies.SelectMany(x => x.Types)
-                .Where(IsBrowsable)
+                .Where(IsDocumented)
                 .Where(x => includes == null || includes.Contains(x.FullName))
                 .GroupBy(x => x.GetFriendlyNamespace())
                 .OrderBy(x => x.Key);
@@ -56,11 +62,12 @@ namespace DocBites.Docs
                 ApiReferenceResolver = ApiReferenceResolver,
                 Product = Product,
                 IncludeTitleHeader = TitleHeaders,
-                IncludeHidden = IncludeHidden
+                IncludeHidden = IncludeHidden,
+                IncludeObsolete = IncludeObsolete
             };
 
             foreach (var assembly in Product.Assemblies)
-                foreach (var type in assembly.Types.Where(IsBrowsable))
+                foreach (var type in assembly.Types.Where(IsDocumented))
                 {
                     var document = new MarkdownDocument();
                     builder.WriteTypeDoc(document, type);
@@ -71,7 +78,14 @@ namespace DocBites.Docs
                 }
         }
 
-        private bool IsBrowsable(TypeModel type) => IncludeHidden || type.Browsable != EditorBrowsableState.Never;
+        /// <summary>
+        /// Returns a value indicating whether the given type or member is written to the documentation.
+        /// </summary>
+        public bool IsDocumented(MemberModel member)
+        {
+            return (IncludeHidden || member.Browsable != EditorBrowsableState.Never)
+                   && (IncludeObsolete || !member.IsObsolete);
+        }
         private static void WriteDocument(DirectoryLink directory, string fileName, MarkdownDocument document)
         {
             using (var stream = directory.GetFile(fileName).OpenWrite())

@@ -1,5 +1,7 @@
 using System.CommandLine;
 using DocBites.Nuget;
+using DocBites.Reflection;
+using DocBites.Utils;
 
 namespace DocBites
 {
@@ -12,7 +14,7 @@ namespace DocBites
                 Description = "Assembly files, a file name may contain a wildcard. With --packages, package identifiers, each with an optional version after @",
                 Arity = ArgumentArity.OneOrMore
             };
-            var packages = new Option<bool>("--packages", "-n")
+            var packages = new Option<bool>("--packages", "-p")
             {
                 Description = "Read the arguments as package identifiers and download them from the feed"
             };
@@ -33,11 +35,11 @@ namespace DocBites
                 Description = "Output directory, or a file name ending with .zip",
                 DefaultValueFactory = _ => Path.Combine("docs", "api")
             };
-            var url = new Option<string>("--url", "-u")
+            var url = new Option<string>("--url")
             {
                 Description = "Url the pages are published under, links between pages stay relative when it is not given"
             };
-            var product = new Option<string>("--product", "-p")
+            var product = new Option<string>("--product")
             {
                 Description = "Product name written on every page"
             };
@@ -52,6 +54,19 @@ namespace DocBites
             var includeHidden = new Option<bool>("--include-hidden")
             {
                 Description = "Document types and members marked with EditorBrowsableState.Never"
+            };
+            var includeObsolete = new Option<bool>("--include-obsolete")
+            {
+                Description = "Document types and members marked with Obsolete"
+            };
+            var visibility = new Option<MemberAccess>("--visibility")
+            {
+                Description = "Lowest access modifier a member needs to be documented",
+                DefaultValueFactory = _ => MemberAccess.Protected
+            };
+            var quiet = new Option<bool>("--quiet")
+            {
+                Description = "Write no progress messages"
             };
             var menuFilter = new Option<string>("--menu-filter", "-f")
             {
@@ -69,11 +84,13 @@ namespace DocBites
 
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, titleHeader, includeHidden, menuFilter
+                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, titleHeader, includeHidden, includeObsolete, visibility, quiet, menuFilter
             };
 
             command.SetAction(async (x, token) =>
             {
+                ConsoleLog.IsEnabled = !x.GetValue(quiet);
+
                 var generate = new GenerateDocumentationCommand
                 {
                     Input = x.GetValue(input),
@@ -87,6 +104,8 @@ namespace DocBites
                     ProductVersion = x.GetValue(productVersion),
                     TitleHeader = x.GetValue(titleHeader),
                     IncludeHidden = x.GetValue(includeHidden),
+                    IncludeObsolete = x.GetValue(includeObsolete),
+                    MinimalAccess = x.GetValue(visibility),
                     MenuFilterFileName = x.GetValue(menuFilter)
                 };
 

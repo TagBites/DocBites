@@ -30,5 +30,10 @@ namespace DocBites.Tests.Assembly
         /// </summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public int Offset { get; set; }
+
+        /// <summary>
+        /// A member whose type is kept out of the editor lists.
+        /// </summary>
+        public HiddenClass Owner { get; set; }
     }
 }

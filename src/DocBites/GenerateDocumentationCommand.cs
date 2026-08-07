@@ -1,6 +1,7 @@
 using DocBites.Docs;
 using DocBites.Nuget;
 using DocBites.Reflection;
+using DocBites.Utils;
 using TagBites.IO;
 using TagBites.IO.Zip;
 
@@ -55,6 +56,16 @@ namespace DocBites
         public bool IncludeHidden { get; set; }
 
         /// <summary>
+        /// Whether members marked with <c>Obsolete</c> are documented. Default: <c>false</c>.
+        /// </summary>
+        public bool IncludeObsolete { get; set; }
+
+        /// <summary>
+        /// Lowest access modifier a member needs to be documented. Default: <c>Protected</c>.
+        /// </summary>
+        public MemberAccess MinimalAccess { get; set; } = MemberAccess.Protected;
+
+        /// <summary>
         /// File with full type names listed in the index, one per line.
         /// </summary>
         public string MenuFilterFileName { get; set; }
@@ -73,23 +84,26 @@ namespace DocBites
                     product.Assemblies.Add(assembly);
 
                 var resolver = new ApiDocumentationReferenceResolver { UseRelativeUrls = string.IsNullOrEmpty(Url) };
-
-                Parallel.ForEach(product.Assemblies, x => resolver.AddAssembly(x, Url));
-                product.LoadDocumentation(resolver);
-
-                Console.WriteLine("Documentation loaded.");
-
                 var builder = new DocumentationBuilder(product, resolver)
                 {
                     MenuFilterFileName = MenuFilterFileName,
                     TitleHeaders = TitleHeader,
-                    IncludeHidden = IncludeHidden
+                    IncludeHidden = IncludeHidden,
+                    IncludeObsolete = IncludeObsolete
                 };
+
+                // A type left out of the documentation has no page, so a reference to it must not link to one
+                resolver.IsDocumented = builder.IsDocumented;
+
+                Parallel.ForEach(product.Assemblies, x => resolver.AddAssembly(x, Url));
+                product.LoadDocumentation(resolver);
+
+                ConsoleLog.WriteLine("Documentation loaded.");
 
                 using (var _ = OpenOutput(out var directory))
                     builder.BuildDocumentation(directory);
 
-                Console.WriteLine("Documentation written to {0}.", Output);
+                ConsoleLog.WriteLine("Documentation written to {0}.", Output);
             }
             finally
             {
@@ -101,7 +115,7 @@ namespace DocBites
         private async Task<IList<AssemblyModel>> LoadAssembliesAsync(IList<NugetPackage> packages, CancellationToken token)
         {
             if (!InputIsPackages)
-                return AssemblyAnalyzer.LoadAssemblies(Input);
+                return AssemblyAnalyzer.LoadAssemblies(Input, MinimalAccess);
 
             var feed = new NugetFeed(Feed) { User = FeedUser, Token = FeedToken };
             var files = new List<FileLink>();
@@ -121,7 +135,7 @@ namespace DocBites
                 ProductVersion ??= packages[0].Version;
             }
 
-            return AssemblyAnalyzer.LoadAssemblies(files);
+            return AssemblyAnalyzer.LoadAssemblies(files, MinimalAccess);
         }
         private FileSystem OpenOutput(out DirectoryLink directory)
         {

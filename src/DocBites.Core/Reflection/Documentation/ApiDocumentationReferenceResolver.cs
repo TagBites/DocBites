@@ -20,6 +20,12 @@ namespace DocBites.Reflection
         /// </summary>
         public bool UseRelativeUrls { get; set; }
 
+        /// <summary>
+        /// Gets or sets the test telling whether a type or member of a registered assembly is documented.
+        /// A reference to one that is not documented carries its name without a link.
+        /// </summary>
+        public Predicate<MemberModel> IsDocumented { get; set; }
+
 
         public string Resolve(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, bool withName, bool returnDefaultAddress)
         {
@@ -30,6 +36,9 @@ namespace DocBites.Reflection
             var item = _items.FirstOrDefault(x => x.Types.Contains(reference.FullTypeName));
             if (item == null && !returnDefaultAddress)
                 return null;
+
+            if (item != null && !IsReferenceDocumented(reference, item))
+                return withName ? GetName(declaringMember, reference, item) : null;
 
             var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
             if (UseRelativeUrls && item != null)
@@ -43,10 +52,26 @@ namespace DocBites.Reflection
             if (!withName)
                 return url;
 
+            var name = GetName(declaringMember, reference, item);
+            return MarkdownText.Link(MarkdownText.Raw(name), url, reference.FullInvokable).Markdown;
+        }
+        private string GetName(AssemblyDocumentationMemberSignature declaringMember, AssemblyDocumentationMemberSignature reference, AssemblyItem item)
+        {
             reference.SetGenericParameterNames(GetGenericParameterNames(reference, item));
 
-            var name = reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
-            return MarkdownText.Link(MarkdownText.Raw(name), url, reference.FullInvokable).Markdown;
+            return reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
+        }
+        private bool IsReferenceDocumented(AssemblyDocumentationMemberSignature reference, AssemblyItem item)
+        {
+            if (IsDocumented == null)
+                return true;
+
+            if (item.TypeModels.TryGetValue(reference.FullTypeName, out var type) && !IsDocumented(type))
+                return false;
+
+            return reference.Kind == AssemblyDocumentationMemberKind.Type
+                   || !item.Members.TryGetValue(reference.Signature, out var member)
+                   || IsDocumented(member);
         }
 
         public void AddAssembly(AssemblyModel assembly, string apiUrlRoot)

@@ -314,6 +314,10 @@ namespace DocBites.Reflection
             model.Name = definition.Name;
             model.DeclaringType = definition.DeclaringType != null ? GetTypeReference(definition.DeclaringType) : null;
             model.Browsable = GetBrowsableState(definition);
+
+            var obsolete = definition.CustomAttributes.FirstOrDefault(x => x.AttributeType.FullName == "System.ObsoleteAttribute");
+            model.IsObsolete = obsolete != null;
+            model.ObsoleteMessage = obsolete?.ConstructorArguments.FirstOrDefault().Value as string;
         }
         private static EditorBrowsableState GetBrowsableState(ICustomAttributeProvider definition)
         {
@@ -468,19 +472,19 @@ namespace DocBites.Reflection
             return $"{definition.FullName}";
         }
 
-        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources)
+        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<string> sources, MemberAccess minimalAccess = MemberAccess.Protected)
         {
             ArgumentNullException.ThrowIfNull(sources);
 
-            return LoadAssemblies([.. ResolveFiles(sources).Select(FileSystem.Local.GetFile)]);
+            return LoadAssemblies([.. ResolveFiles(sources).Select(FileSystem.Local.GetFile)], minimalAccess);
         }
-        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files)
+        public static IList<AssemblyModel> LoadAssemblies(IEnumerable<FileLink> files, MemberAccess minimalAccess = MemberAccess.Protected)
         {
             ArgumentNullException.ThrowIfNull(files);
 
             var allFiles = files.ToList();
             var assemblies = new List<AssemblyModel>();
-            var analyzer = new AssemblyAnalyzer();
+            var analyzer = new AssemblyAnalyzer { MinimalAccess = minimalAccess };
 
             Parallel.ForEach(allFiles, file =>
             {
@@ -489,7 +493,7 @@ namespace DocBites.Reflection
                 lock (assemblies)
                     assemblies.Add(assembly);
 
-                Console.WriteLine("Done {0} {1} (loaded types: {2})", assembly.AssemblyName, assembly.TargetFramework, assembly.Types.Count);
+                ConsoleLog.WriteLine("Done {0} {1} (loaded types: {2})", assembly.AssemblyName, assembly.TargetFramework, assembly.Types.Count);
             });
 
             return AssemblyModelMerger.MergeVariants([.. assemblies.OrderBy(x => allFiles.IndexOf(x.File))]);

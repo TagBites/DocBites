@@ -45,16 +45,31 @@ namespace DocBites.Tests
             Assert.Contains("### <a id=\"docbites-tests-assembly-browsableclass-capacity\"></a> Capacity\n\n**Advanced**", text);
         }
 
+        [Fact]
+        public void HiddenTypeIsReferencedWithoutLink()
+        {
+            Assert.Contains("[HiddenClass](", WriteType(typeof(BrowsableClass), true));
+
+            var text = WriteType(typeof(BrowsableClass), false);
+
+            Assert.Contains("HiddenClass", text);
+            Assert.DoesNotContain("[HiddenClass](", text);
+        }
+
         private static PropertyModel GetProperty(TypeModel type, string name) => type.Properties.Single(x => x.Name == name);
         private static string WriteType(Type type, bool includeHidden)
         {
-            var document = new MarkdownDocument();
+            var resolver = new ApiDocumentationReferenceResolver();
+            resolver.AddAssembly(TestAssemblyProvider.TestAssembly, string.Empty);
+
             var builder = new TypeDocumentationBuilder
             {
-                ApiReferenceResolver = new ApiDocumentationReferenceResolver(),
+                ApiReferenceResolver = resolver,
                 IncludeHidden = includeHidden
             };
+            resolver.IsDocumented = builder.IsDocumented;
 
+            var document = new MarkdownDocument();
             builder.WriteTypeDoc(document, TestAssemblyProvider.GetType(type));
             return document.ToString().Replace("\r\n", "\n");
         }

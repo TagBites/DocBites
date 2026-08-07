@@ -22,6 +22,9 @@ namespace DocBites.Docs
         /// <inheritdoc cref="DocumentationBuilder.IncludeHidden"/>
         public bool IncludeHidden { get; set; }
 
+        /// <inheritdoc cref="DocumentationBuilder.IncludeObsolete"/>
+        public bool IncludeObsolete { get; set; }
+
 
         public void WriteTypeDoc(MarkdownDocument document, TypeModel type)
         {
@@ -45,7 +48,7 @@ namespace DocBites.Docs
 
             section.AddParagraph(header);
 
-            WriteBrowsableBadge(section, type);
+            WriteBadges(section, type);
 
             if (!string.IsNullOrEmpty(type.Summary))
                 section.AddParagraph(MarkdownText.Raw(EscapeHtml(type.Summary)));
@@ -93,7 +96,7 @@ namespace DocBites.Docs
         }
         private void WriteMembers<T>(MarkdownContentElement typeSection, string name, IList<T> members) where T : MemberModel
         {
-            members = [.. members.Where(IsBrowsable)];
+            members = [.. members.Where(IsDocumented)];
             if (members.Count == 0)
                 return;
 
@@ -103,7 +106,7 @@ namespace DocBites.Docs
             {
                 var section = membersSection.AddSection(member.GetFriendlyName()).SetCustomId(ApiDocumentationReferenceResolver.GetMemberAnchorName(member.GetDocsSignature()));
 
-                WriteBrowsableBadge(section, member);
+                WriteBadges(section, member);
 
                 if (!string.IsNullOrEmpty(member.Summary))
                     section.AddParagraph(MarkdownText.Raw(EscapeHtml(member.Summary)));
@@ -313,18 +316,27 @@ namespace DocBites.Docs
             return _typeMap.GetValueOrDefault(type.Signature);
         }
 
-        public bool IsBrowsable(MemberModel member) => IncludeHidden || member.Browsable != EditorBrowsableState.Never;
-        private static void WriteBrowsableBadge(MarkdownContentElement section, MemberModel member)
+        public bool IsDocumented(MemberModel member)
         {
-            var badge = member.Browsable switch
-            {
-                EditorBrowsableState.Never => "Hidden",
-                EditorBrowsableState.Advanced => "Advanced",
-                _ => null
-            };
+            return (IncludeHidden || member.Browsable != EditorBrowsableState.Never)
+                   && (IncludeObsolete || !member.IsObsolete);
+        }
+        private static void WriteBadges(MarkdownContentElement section, MemberModel member)
+        {
+            var badges = new List<string>();
 
-            if (badge != null)
-                section.AddParagraph(MarkdownText.Bold(badge));
+            switch (member.Browsable)
+            {
+                case EditorBrowsableState.Never: badges.Add(MarkdownText.Bold("Hidden").Markdown); break;
+                case EditorBrowsableState.Advanced: badges.Add(MarkdownText.Bold("Advanced").Markdown); break;
+            }
+
+            if (member.IsObsolete)
+                badges.Add(MarkdownText.Bold("Obsolete").Markdown
+                           + (string.IsNullOrEmpty(member.ObsoleteMessage) ? string.Empty : " - " + EscapeHtml(member.ObsoleteMessage)));
+
+            if (badges.Count > 0)
+                section.AddParagraph(MarkdownText.Raw(string.Join(", ", badges)));
         }
 
         internal static string EscapeHtml(string html)
