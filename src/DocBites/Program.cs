@@ -55,6 +55,11 @@ namespace DocBites
             {
                 Description = "Types and namespaces left out of the documentation, separated by a comma or a semicolon, * allowed"
             };
+            var externalDocs = new Option<string[]>("--external-doc")
+            {
+                Description = "Documentation of another product to link to, written as <namespace>=<url>, repeat the option for more",
+                HelpName = "namespace=url"
+            };
             var linkExtension = new Option<string>("--link-extension")
             {
                 Description = "Extension appended to a link between pages, md keeps browsing on a file host working"
@@ -81,6 +86,13 @@ namespace DocBites
                 Description = "Write no progress messages"
             };
 
+            externalDocs.Validators.Add(x =>
+            {
+                foreach (var token in x.Tokens)
+                    if (GenerateDocumentationCommand.ParseExternalDoc(token.Value).Key == null)
+                        x.AddError($"External documentation '{token.Value}' is not written as <namespace>=<url>.");
+            });
+
             input.Validators.Add(x =>
             {
                 foreach (var token in x.Tokens)
@@ -92,7 +104,7 @@ namespace DocBites
 
             var command = new RootCommand("Generates markdown API documentation for .NET assemblies.")
             {
-                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, includeTypes, excludeTypes, linkExtension, titleHeader, includeHidden, includeObsolete, visibility, quiet
+                input, packages, feed, feedUser, feedToken, output, url, product, productVersion, includeTypes, excludeTypes, externalDocs, linkExtension, titleHeader, includeHidden, includeObsolete, visibility, quiet
             };
 
             command.SetAction(async (x, token) =>
@@ -112,6 +124,7 @@ namespace DocBites
                     ProductVersion = x.GetValue(productVersion),
                     IncludeTypes = x.GetValue(includeTypes),
                     ExcludeTypes = x.GetValue(excludeTypes),
+                    ExternalDocs = (x.GetValue(externalDocs) ?? []).Select(GenerateDocumentationCommand.ParseExternalDoc).ToDictionary(y => y.Key, y => y.Value),
                     LinkExtension = x.GetValue(linkExtension),
                     TitleHeader = x.GetValue(titleHeader),
                     IncludeHidden = x.GetValue(includeHidden),

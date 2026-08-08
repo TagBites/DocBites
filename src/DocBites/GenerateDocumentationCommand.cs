@@ -63,6 +63,11 @@ namespace DocBites
         public string LinkExtension { get; set; }
 
         /// <summary>
+        /// Documentation of another product, keyed by namespace and addressed.
+        /// </summary>
+        public IDictionary<string, string> ExternalDocs { get; set; }
+
+        /// <summary>
         /// Whether every type page starts with a h1 title header. Default: <c>false</c>.
         /// </summary>
         public bool TitleHeader { get; set; }
@@ -117,6 +122,9 @@ namespace DocBites
 
                 // A type left out of the documentation has no page, so a reference to it must not link to one
                 resolver.IsDocumented = builder.IsDocumented;
+
+                foreach (var entry in ExternalDocs ?? new Dictionary<string, string>())
+                    resolver.AddExternalDocumentation(entry.Key, entry.Value);
 
                 Parallel.ForEach(product.Assemblies, x => resolver.AddAssembly(x, Url));
                 product.LoadDocumentation(resolver);
@@ -196,6 +204,20 @@ namespace DocBites
             var archive = ZipFileSystem.Create(Output);
             directory = archive.GetDirectory("/");
             return archive;
+        }
+
+        /// <summary>
+        /// Splits an entry of <see cref="ExternalDocs"/> written as <c>namespace=url</c>.
+        /// </summary>
+        public static KeyValuePair<string, string> ParseExternalDoc(string entry)
+        {
+            ArgumentNullException.ThrowIfNull(entry);
+
+            var separator = entry.IndexOf('=');
+
+            return separator > 0 && separator < entry.Length - 1
+                ? new KeyValuePair<string, string>(entry[..separator].Trim(), entry[(separator + 1)..].Trim())
+                : new KeyValuePair<string, string>(null, null);
         }
     }
 }

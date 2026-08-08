@@ -7,12 +7,9 @@ namespace DocBites.Reflection
     public class ApiDocumentationReferenceResolver : IApiDocumentationReferenceResolver
     {
         private readonly List<AssemblyItem> _items = [];
+        private readonly List<ExternalItem> _external = [];
 
-        public string DefaultApiUrlRoot
-        {
-            get;
-            set => field = CorrectUrlRoot(value);
-        } = "https://docs.microsoft.com/dotnet/api/";
+        public string DefaultApiUrlRoot { get; set => field = CorrectUrlRoot(value); } = "https://docs.microsoft.com/dotnet/api/";
 
         /// <summary>
         /// Gets or sets a value indicating whether links to registered assemblies skip the url root.
@@ -47,10 +44,14 @@ namespace DocBites.Reflection
             if (item == null && !returnDefaultAddress)
                 return null;
 
+            var external = item == null ? GetExternalUrlRoot(reference.FullTypeName) : null;
+            if (item == null && external == null && !IsFrameworkNamespace(reference.FullTypeName))
+                return withName ? GetName(declaringMember, reference, null) : null;
+
             if (item != null && !IsReferenceDocumented(reference, item))
                 return withName ? GetName(declaringMember, reference, item) : null;
 
-            var urlRoot = item?.ApiUrlRoot ?? DefaultApiUrlRoot;
+            var urlRoot = item?.ApiUrlRoot ?? external ?? DefaultApiUrlRoot;
             if (UseRelativeUrls && item != null)
                 urlRoot = string.Empty;
 
@@ -73,6 +74,21 @@ namespace DocBites.Reflection
 
             return reference.GetMinimalInvokable(declaringMember).Replace(",", ", ");
         }
+        private string GetExternalUrlRoot(string fullTypeName)
+        {
+            foreach (var item in _external)
+                if (fullTypeName.Length > item.NamespacePrefix.Length
+                    && fullTypeName[item.NamespacePrefix.Length] == '.'
+                    && fullTypeName.StartsWith(item.NamespacePrefix, StringComparison.Ordinal))
+                    return item.ApiUrlRoot;
+
+            return null;
+        }
+        private static bool IsFrameworkNamespace(string fullTypeName)
+        {
+            return fullTypeName.StartsWith("System.", StringComparison.Ordinal)
+                   || fullTypeName.StartsWith("Microsoft.", StringComparison.Ordinal);
+        }
         private bool IsReferenceDocumented(AssemblyDocumentationMemberSignature reference, AssemblyItem item)
         {
             if (IsDocumented == null)
@@ -86,6 +102,18 @@ namespace DocBites.Reflection
                    || IsDocumented(member);
         }
 
+        /// <summary>
+        /// Documentation of another product, written under <paramref name="apiUrlRoot"/> the way this
+        /// generator addresses its own pages. A type of <paramref name="namespacePrefix"/> that no
+        /// registered assembly holds links there, and the longest matching prefix wins.
+        /// </summary>
+        public void AddExternalDocumentation(string namespacePrefix, string apiUrlRoot)
+        {
+            ArgumentNullException.ThrowIfNull(namespacePrefix);
+
+            _external.Add(new ExternalItem(namespacePrefix.Trim(), CorrectUrlRoot(apiUrlRoot)));
+            _external.Sort((x, y) => y.NamespacePrefix.Length.CompareTo(x.NamespacePrefix.Length));
+        }
         public void AddAssembly(AssemblyModel assembly, string apiUrlRoot)
         {
             if (assembly == null)
@@ -183,6 +211,8 @@ namespace DocBites.Reflection
 
             return new string(text);
         }
+
+        private sealed record ExternalItem(string NamespacePrefix, string ApiUrlRoot);
 
         private class AssemblyItem(AssemblyModel assembly, string apiUrlRoot)
         {
