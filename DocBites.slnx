@@ -1,20 +1,27 @@
 <Solution>
-  <Folder Name="/Solution Items/">
+  <Folder Name="/.github/">
+    <File Path=".github/workflows/build-and-test.yml" />
+    <File Path=".github/workflows/deploy-demo.yml" />
+    <File Path=".github/workflows/publish-preview.yml" />
+    <File Path=".github/workflows/publish.yml" />
+  </Folder>
+  <Folder Name="/.root/">
     <File Path=".editorconfig" />
+    <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
+    <File Path="global.json" />
+    <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
-  <Folder Name="/Samples/">
+  <Folder Name="/samples/">
     <Project Path="samples/DocBites.Demo/DocBites.Demo.csproj" />
   </Folder>
-  <Folder Name="/Src/">
-    <Project Path="src/DocBites.Core/DocBites.Core.csproj" />
-    <Project Path="src/DocBites/DocBites.csproj" />
-  </Folder>
-  <Folder Name="/Tests/">
+  <Folder Name="/tests/">
+    <Project Path="tests/DocBites.Tests/DocBites.Tests.csproj" />
     <Project Path="tests/DocBites.Tests.Assembly/DocBites.Tests.Assembly.csproj" />
     <Project Path="tests/DocBites.Tests.ReferenceAssembly/DocBites.Tests.ReferenceAssembly.csproj" />
-    <Project Path="tests/DocBites.Tests/DocBites.Tests.csproj" />
   </Folder>
+  <Project Path="src/DocBites/DocBites.csproj" />
+  <Project Path="src/DocBites.Core/DocBites.Core.csproj" />
 </Solution>
