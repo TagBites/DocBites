@@ -83,6 +83,7 @@ namespace DocBites.Reflection
         public IEnumerable<PropertyModel> GetIndexers() => Properties.Where(x => x.IsIndexer);
         public IEnumerable<PropertyModel> GetNamedProperties() => Properties.Where(x => !x.IsIndexer);
         public IEnumerable<MethodModel> GetConstructors() => Methods.Where(x => x.IsConstructor);
+        public MethodModel GetInvokeMethod() => Kind == TypeKind.Delegate ? Methods.FirstOrDefault(x => x.Name == "Invoke") : null;
         public IEnumerable<MethodModel> GetNamedMethods() => Methods.Where(x => x.IsNamed);
     }
 }

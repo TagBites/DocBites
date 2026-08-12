@@ -31,6 +31,13 @@ namespace DocBites.Reflection
                     type.Examples = typeDocs.Examples;
 
                     LoadTypeParametersDocumentation(typeDocs.TypeParameters, type.GenericParameters);
+
+                    // A delegate carries the parameters and the result of its Invoke method
+                    if (type.GetInvokeMethod() is { } invoke)
+                    {
+                        invoke.Returns = typeDocs.Returns;
+                        LoadParametersDocumentation(typeDocs.Parameters, invoke);
+                    }
                 }
 
                 foreach (var member in type.GetMembers())
@@ -45,17 +52,8 @@ namespace DocBites.Reflection
                     member.Returns = memberDocs.Returns;
                     member.Exceptions = memberDocs.Exceptions;
 
-                    if (memberDocs.Parameters.Count > 0 && member is MethodModel m)
-                    {
-                        foreach (var pDocs in memberDocs.Parameters)
-                        {
-                            var docs = pDocs;
-                            var p = m.Parameters.FirstOrDefault(x => x.Name == docs.Name);
-
-                            if (p != null)
-                                p.Summary = pDocs.Description;
-                        }
-                    }
+                    if (member is MethodModel m)
+                        LoadParametersDocumentation(memberDocs.Parameters, m);
 
                     if (member is MethodModel method)
                         LoadTypeParametersDocumentation(memberDocs.TypeParameters, method.GenericParameters);
@@ -63,6 +61,16 @@ namespace DocBites.Reflection
             }
 
             LoadInheritedDocumentation(assemblyDocumentation);
+        }
+        private static void LoadParametersDocumentation(IList<AssemblyDocumentationParameter> documentation, MethodModel method)
+        {
+            foreach (var parameterDocs in documentation)
+            {
+                var parameter = method.Parameters.FirstOrDefault(x => x.Name == parameterDocs.Name);
+
+                if (parameter != null)
+                    parameter.Summary = parameterDocs.Description;
+            }
         }
         private void LoadInheritedDocumentation(AssemblyDocumentation assemblyDocumentation)
         {

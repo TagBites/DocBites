@@ -336,13 +336,14 @@ namespace DocBites.Reflection
                 return TypeKind.Enum;
             if (definition.IsValueType)
                 return TypeKind.ValueType;
+            if (definition.BaseType?.FullName is "System.MulticastDelegate" or "System.Delegate")
+                return TypeKind.Delegate;
             if (definition.IsClass)
                 return TypeKind.Class;
             if (definition.IsInterface)
                 return TypeKind.Interface;
 
-            // TODO delegate
-            throw new NotImplementedException();
+            throw new NotSupportedException($"Unknown kind of type {definition.FullName}.");
         }
         private static string GetNamespace(TypeDefinition definition)
         {

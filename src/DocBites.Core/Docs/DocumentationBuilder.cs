@@ -54,7 +54,8 @@ namespace DocBites.Docs
             {
                 var section = indexDocument.AddSection(2, ns.Key + " Namespace");
 
-                WriteIndexTypes(section, "Classes", ns.Where(x => x.Kind == TypeKind.Class));
+                WriteIndexTypes(section, "Classes", ns.Where(x => x.Kind == TypeKind.Class && !IsEventType(x)));
+                WriteIndexTypes(section, "Delegates and event arguments", ns.Where(IsEventType));
                 WriteIndexTypes(section, "Structs", ns.Where(x => x.Kind == TypeKind.ValueType));
                 WriteIndexTypes(section, "Interfaces", ns.Where(x => x.Kind == TypeKind.Interface));
                 WriteIndexTypes(section, "Enums", ns.Where(x => x.Kind == TypeKind.Enum));
@@ -99,6 +100,12 @@ namespace DocBites.Docs
                 return false;
 
             return ExcludeTypes?.Matches(fullTypeName) != true;
+        }
+        // A delegate and the arguments it carries read together, whatever the kind says
+        private static bool IsEventType(TypeModel type)
+        {
+            return type.Kind == TypeKind.Delegate
+                   || type.Kind == TypeKind.Class && type.Name.EndsWith("EventArgs", StringComparison.Ordinal);
         }
         private static void WriteDocument(DirectoryLink directory, string fileName, MarkdownDocument document)
         {

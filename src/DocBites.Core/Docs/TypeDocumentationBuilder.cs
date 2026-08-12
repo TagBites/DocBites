@@ -66,6 +66,12 @@ namespace DocBites.Docs
 
             WriteFrameworks(section, type);
 
+            if (type.GetInvokeMethod() is { } invoke)
+            {
+                WriteParameters(section, invoke, 2);
+                WriteResultType(section, invoke, 2);
+            }
+
             // Derived
             var derived = GetDerivedTypes(type);
             if (derived.Count > 0)
@@ -82,6 +88,9 @@ namespace DocBites.Docs
 
             if (!string.IsNullOrEmpty(type.Remarks))
                 section.AddSection(2, "Remarks").AddParagraph(MarkdownText.Raw(EscapeHtml(type.Remarks)));
+
+            if (type.Kind == TypeKind.Delegate)
+                return;
 
             WriteMembers(section, "Constructors", [.. type.GetConstructors()]);
 
@@ -126,29 +135,7 @@ namespace DocBites.Docs
                             list.AddItem(MarkdownText.Raw($"`{parameter.Name}`  \n{EscapeHtml(parameter.Summary)}"));
                     }
 
-                    if (m.Parameters.Count > 0)
-                    {
-                        var list = section.AddSection("Parameters").AddList();
-
-                        foreach (var p in m.Parameters)
-                        {
-                            var parameterType = p.ParameterType;
-                            var modifier = string.Empty;
-
-                            if (parameterType is SpecializedTypeReferenceModel { IsByReference: true } byReference)
-                            {
-                                modifier = p.IsOut ? "out " : p.IsIn ? "in " : "ref ";
-                                parameterType = byReference.Element;
-                            }
-
-                            var text = $"`{p.Name}` {modifier}{EscapeHtml(GetTypeLink(parameterType))}";
-
-                            if (!string.IsNullOrEmpty(p.Summary))
-                                text += "  \n" + EscapeHtml(p.Summary);
-
-                            list.AddItem(MarkdownText.Raw(text));
-                        }
-                    }
+                    WriteParameters(section, m);
                 }
 
                 WriteResultType(section, member);
@@ -215,7 +202,37 @@ namespace DocBites.Docs
             return link;
         }
 
-        private void WriteResultType(MarkdownContentElement section, MemberModel member)
+        private static MarkdownContentElement AddSection(MarkdownContentElement section, string name, int? level)
+        {
+            return level.HasValue ? section.AddSection(level.Value, name) : section.AddSection(name);
+        }
+        private void WriteParameters(MarkdownContentElement section, MethodModel method, int? level = null)
+        {
+            if (method.Parameters.Count == 0)
+                return;
+
+            var list = AddSection(section, "Parameters", level).AddList();
+
+            foreach (var parameter in method.Parameters)
+            {
+                var parameterType = parameter.ParameterType;
+                var modifier = string.Empty;
+
+                if (parameterType is SpecializedTypeReferenceModel { IsByReference: true } byReference)
+                {
+                    modifier = parameter.IsOut ? "out " : parameter.IsIn ? "in " : "ref ";
+                    parameterType = byReference.Element;
+                }
+
+                var text = $"`{parameter.Name}` {modifier}{EscapeHtml(GetTypeLink(parameterType))}";
+
+                if (!string.IsNullOrEmpty(parameter.Summary))
+                    text += "  \n" + EscapeHtml(parameter.Summary);
+
+                list.AddItem(MarkdownText.Raw(text));
+            }
+        }
+        private void WriteResultType(MarkdownContentElement section, MemberModel member, int? level = null)
         {
             var resultType = member is MethodModel { IsConstructor: true } ? null : member.ResultType;
             if (resultType is { Namespace: "System", Name: "Void" })
@@ -236,7 +253,7 @@ namespace DocBites.Docs
                 _ => "Returns"
             };
 
-            var resultSection = section.AddSection(name);
+            var resultSection = AddSection(section, name, level);
             resultSection.AddParagraph(MarkdownText.Raw(EscapeHtml(typeLink)));
 
             if (!string.IsNullOrEmpty(member.Returns))

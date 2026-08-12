@@ -193,6 +193,9 @@ namespace DocBites.Reflection
         {
             var sb = new StringBuilder();
 
+            if (model.Kind == TypeKind.Delegate)
+                return GetDelegateFriendlySignature(model, options);
+
             if (options.IncludeDeclaration)
             {
                 sb.Append(WriteMemberDeclaration(model));
@@ -231,6 +234,35 @@ namespace DocBites.Reflection
                 sb.Append(GetTypeFriendlyName(name.InterfaceType, options.TypeNameOptions));
                 nextType = ", ";
             }
+
+            return sb.ToString();
+        }
+        private string GetDelegateFriendlySignature(TypeModel model, in MemberFriendlySignatureOptions options)
+        {
+            var sb = new StringBuilder();
+            var invoke = model.GetInvokeMethod();
+
+            if (options.IncludeDeclaration)
+            {
+                sb.Append(WriteMemberDeclaration(model));
+                sb.Append(' ');
+            }
+
+            sb.Append("delegate ");
+
+            if (invoke != null)
+            {
+                sb.Append(invoke.ReturnType.GetFriendlyName(options.TypeNameOptions.SwitchWithParentName(model, invoke.ReturnType)));
+                sb.Append(' ');
+            }
+
+            sb.Append(GetTypeFriendlyName(model, FriendlyNameOptions.Normal));
+            sb.Append('(');
+
+            if (invoke != null)
+                sb.Append(WriteMemberParameters(model, invoke.Parameters, false, options.IncludeParametersNames, options.TypeNameOptions));
+
+            sb.Append(')');
 
             return sb.ToString();
         }
