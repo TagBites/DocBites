@@ -10,7 +10,7 @@
 The source can be a file, a pattern, or a NuGet package identifier. Each member lists the target frameworks it is available in.
 
 [Try it online](https://tagbites.com/docbites/demo/) - type a NuGet package name to generate the documentation.  
-Or call the free [API service](docs/api-service.md) from a workflow to build and download it as a `.zip` file.
+Or call the free [API service](https://tagbites.com/docbites/api-service/) from a workflow to build and download it as a `.zip` file.
 
 ## Install
 
