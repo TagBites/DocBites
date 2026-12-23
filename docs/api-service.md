@@ -37,3 +37,25 @@ Example:
 ```
 curl -o docs.zip "https://tagbites.com/docbites/api/v1/TagBites.IO?visibility=Public&exclude-types=*Internal*,*Utils&link-extension=md&include-hidden=true"
 ```
+
+## Limits
+
+| Limit                                  | Value         | Resets       |
+| -------------------------------------- | ------------- | ------------ |
+| Requests from one IP address           | 20 per minute | every minute |
+| Running time of the service, all users | 3 hours a day | midnight UTC |
+
+A request over a limit returns `429` with a `Retry-After` header. A result served from the cache does not count towards either limit.
+
+> The result for a given `version` stays in the cache for up to 30 days.  
+> The [command line tool](https://www.nuget.org/packages/DocBites/) has no limits.
+
+## Terms
+
+The service is free and provided as is, without warranty or guaranteed availability.
+
+The generated documentation comes from the package, and its content belongs to the package authors. Check the package license before publishing it.
+
+DocBites is not affiliated with NuGet or Microsoft. Send a problem report or a request to remove content to [contact@tagbites.com](mailto:contact@tagbites.com).
+
+The [Terms of Use](https://tagbites.com/terms-of-use/) and the [Privacy Policy](https://tagbites.com/privacy/) apply.
